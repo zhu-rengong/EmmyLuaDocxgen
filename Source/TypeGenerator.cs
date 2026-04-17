@@ -83,7 +83,8 @@ internal sealed class TypeGenerator
 
     private List<string> CollectBaseTypes(Type clrType, out bool isPrimaryBaseUserdata)
     {
-        var baseTypes = new List<string>(8);
+        Type[] interfaces = clrType.GetInterfaces();
+        var baseTypes = new List<string>(8 + interfaces.Length);
 
         var baseType = clrType.BaseType;
         isPrimaryBaseUserdata = false;
@@ -97,6 +98,12 @@ internal sealed class TypeGenerator
         else if (!clrType.IsInterface && clrType != typeof(object))
         {
             baseTypes.Add(_docxgen.TypeMapper.GetQualifiedTypeName(typeof(object)));
+        }
+
+        foreach (Type i in interfaces)
+        {
+            if (i.IsGenericType) { continue; }
+            baseTypes.Add(_docxgen.TypeMapper.GetQualifiedTypeName(i));
         }
 
         var compositeType = new CompositeType(3);
