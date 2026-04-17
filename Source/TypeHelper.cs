@@ -37,8 +37,8 @@ internal static class TypeHelper
         if (parameterTypes.Any(p => p.IsGenericTypeParameter)) { return false; }
 
         // Check all generic arguments:
-        // 1. Must have class constraint
-        // 2. Must appear in method parameter list
+        // 1. Not belong to type
+        // 2. Must have class constraint
         foreach (Type genericArg in genericArgs)
         {
             if (genericArg.IsGenericTypeParameter)
@@ -50,11 +50,6 @@ internal static class TypeHelper
                 && (genericArg.GetGenericParameterConstraints() is not Type[] constraints
                     || constraints.Length == 0
                     || constraints.Any(t => !t.IsClass)))
-            {
-                return false;
-            }
-
-            if (!parameterTypes.Any(t => t.IsGenericMethodParameter && t.Name == genericArg.Name))
             {
                 return false;
             }

@@ -270,7 +270,7 @@ internal sealed class TypeGenerator
         foreach (var method in genericMethods)
         {
             string luaReturnType = _docxgen.TypeMapper.MapToLuaType(method.ReturnType);
-            var genericParameters = GenerateGenericParameters(method);
+            var genericParameters = GenerateGenericParameters(method, checkGeneric: false);
 
             var luaMethod = new LuaGenericMethod
             {
@@ -280,7 +280,7 @@ internal sealed class TypeGenerator
                 IsAsync = TypeHelper.IsAsyncMethod(method),
                 AccessModifier = method.AccessModifierMappingToLua(),
                 GenericParameters = genericParameters,
-                Parameters = GenerateParameters(method),
+                Parameters = GenerateParameters(method, prependGenericArgs: true),
                 ReturnType = luaReturnType
             };
 
@@ -314,26 +314,41 @@ internal sealed class TypeGenerator
         luaClass.Constructors.Add(luaCtor);
     }
 
-    public List<LuaParameter> GenerateParameters(MethodBase method, bool considerOpPrec = false)
+    public List<LuaParameter> GenerateParameters(MethodBase method, bool considerOpPrec = false, bool prependGenericArgs = false)
     {
-        return method.GetParameters()
-            .Select(p =>
-            {
-                var isVariadic = p.IsDefined(typeof(ParamArrayAttribute), inherit: false);
-                var paramType = _docxgen.TypeMapper.MapToLuaType(
-                    isVariadic
-                        ? p.ParameterType.GetElementType()!
-                        : p.ParameterType,
-                    considerOpPrec: considerOpPrec);
+        var parameters = new List<LuaParameter>();
 
-                return new LuaParameter(
-                    EscapeLuaKeyword(p.Name ?? "arg"),
-                    paramType,
-                    p.IsOptional,
-                    isVariadic
-                );
-            })
-            .ToList();
+        if (prependGenericArgs)
+        {
+            parameters.AddRange(
+                method.GetGenericArguments()
+                    .Select(genericArg => new LuaParameter(
+                        Name: $"__genericMethodMaker_{genericArg.Name}",
+                        Type: genericArg.Name,
+                        IsOptional: false,
+                        IsVariadic: false)));
+        }
+
+        parameters.AddRange(
+            method.GetParameters()
+                .Select(p =>
+                {
+                    var isVariadic = p.IsDefined(typeof(ParamArrayAttribute), inherit: false);
+                    var paramType = _docxgen.TypeMapper.MapToLuaType(
+                        isVariadic
+                            ? p.ParameterType.GetElementType()!
+                            : p.ParameterType,
+                        considerOpPrec: considerOpPrec);
+
+                    return new LuaParameter(
+                        EscapeLuaKeyword(p.Name ?? "arg"),
+                        paramType,
+                        p.IsOptional,
+                        isVariadic
+                    );
+                }));
+
+        return parameters;
     }
 
     /// <summary>
@@ -348,9 +363,9 @@ internal sealed class TypeGenerator
         return name;
     }
 
-    public List<LuaGenericParameter> GenerateGenericParameters(MethodInfo method)
+    public List<LuaGenericParameter> GenerateGenericParameters(MethodInfo method, bool checkGeneric = true)
     {
-        if (!TypeHelper.IsSupportedGenericMethod(method)) { return []; }
+        if (checkGeneric && !TypeHelper.IsSupportedGenericMethod(method)) { return []; }
 
         return method.GetGenericArguments()
             .Select(genericArg =>
