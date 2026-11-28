@@ -21,7 +21,7 @@ public sealed record LuaFile : LuaNode
 
 public sealed record LuaGlobal : LuaNode
 {
-    public List<Type> Types { get; init; } = [];
+    public List<string> Namespaces { get; init; } = [];
 
     public override string Generate()
     {
@@ -29,7 +29,7 @@ public sealed record LuaGlobal : LuaNode
 
         lines.AppendLine("---@meta");
 
-        LuaNamespaceTree.ConstructNamespaceTree(Types, out string luaTable);
+        LuaNamespaceTree.ConstructNamespaceTree(Namespaces, out string luaTable);
         lines.Append(luaTable);
 
         return lines.ToString();

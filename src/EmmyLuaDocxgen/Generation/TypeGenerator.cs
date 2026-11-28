@@ -10,17 +10,14 @@ internal sealed class TypeGenerator
         BindingFlags.Instance | BindingFlags.Static |
         BindingFlags.DeclaredOnly;
 
-    private static readonly HashSet<string> LuaKeywords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if",
-        "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while"
-    };
+    private static readonly BindingFlags EnumValueFieldFlags =
+        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
-    private readonly DocumentationGenerator _docxgen;
+    private readonly TypeMapper _typeMapper;
 
-    public TypeGenerator(DocumentationGenerator docxgen)
+    public TypeGenerator(TypeMapper typeMapper)
     {
-        _docxgen = docxgen;
+        _typeMapper = typeMapper;
     }
 
     public LuaType GenerateFromReflection(Type type)
@@ -34,20 +31,34 @@ internal sealed class TypeGenerator
     {
         var luaEnum = new LuaEnum
         {
-            Name = _docxgen.TypeMapper.GetQualifiedTypeName(enumType)
+            Name = _typeMapper.GetQualifiedTypeName(enumType)
         };
 
-        var values = Enum.GetValues(enumType);
-        var names = Enum.GetNames(enumType);
+        var underlyingTypeName = enumType.GetField("value__", EnumValueFieldFlags)?.FieldType.FullName ?? "System.Int32";
 
-        for (int i = 0; i < names.Length; i++)
-        {
-            var value = Convert.ToInt32(values.GetValue(i));
-            luaEnum.Members.Add(new LuaEnumMember(names[i], value.ToString()));
-        }
+        var members = enumType.GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(field => (field.Name, Value: field.GetRawConstantValue()))
+            .Where(member => member.Value is not null)
+            .OrderBy(member => ToUnsignedValue(member.Value!, underlyingTypeName))
+            .Select(member => new LuaEnumMember(member.Name, Convert.ToInt32(member.Value).ToString()));
+
+        luaEnum.Members.AddRange(members);
 
         return luaEnum;
     }
+
+    private static ulong ToUnsignedValue(object value, string underlyingTypeName) => underlyingTypeName switch
+    {
+        "System.SByte" => unchecked((ulong)Convert.ToSByte(value)),
+        "System.Int16" => unchecked((ulong)Convert.ToInt16(value)),
+        "System.Int32" => unchecked((ulong)Convert.ToInt32(value)),
+        "System.Int64" => unchecked((ulong)Convert.ToInt64(value)),
+        "System.Byte" => Convert.ToByte(value),
+        "System.UInt16" => Convert.ToUInt16(value),
+        "System.UInt32" => Convert.ToUInt32(value),
+        "System.UInt64" => Convert.ToUInt64(value),
+        _ => Convert.ToUInt64(value)
+    };
 
     private LuaClass GenerateClass(Type clrType)
     {
@@ -55,7 +66,7 @@ internal sealed class TypeGenerator
 
         var luaClass = new LuaClass
         {
-            Name = _docxgen.TypeMapper.GetQualifiedTypeName(clrType),
+            Name = _typeMapper.GetQualifiedTypeName(clrType),
             BaseType = baseTypes.Count > 0 ? string.Join(", ", baseTypes) : null
         };
 
@@ -80,15 +91,15 @@ internal sealed class TypeGenerator
         var baseType = clrType.BaseType;
         isPrimaryBaseUserdata = false;
 
-        if (baseType != null && baseType != typeof(object))
+        if (baseType != null && !TypeHelper.IsObject(baseType))
         {
-            string name = _docxgen.TypeMapper.GetQualifiedTypeName(baseType);
+            string name = _typeMapper.GetQualifiedTypeName(baseType);
             isPrimaryBaseUserdata = name == "userdata";
             baseTypes.Add(name);
         }
-        else if (!clrType.IsInterface && clrType != typeof(object))
+        else if (!clrType.IsInterface && !TypeHelper.IsObject(clrType))
         {
-            baseTypes.Add(_docxgen.TypeMapper.GetQualifiedTypeName(typeof(object)));
+            baseTypes.Add(TypeMapper.Object);
         }
 
         foreach (Type interfaceType in interfaces)
@@ -98,11 +109,11 @@ internal sealed class TypeGenerator
                 continue;
             }
 
-            baseTypes.Add(_docxgen.TypeMapper.GetQualifiedTypeName(interfaceType));
+            baseTypes.Add(_typeMapper.GetQualifiedTypeName(interfaceType));
         }
 
         var compositeType = new CompositeType(3);
-        compositeType.AddPartsByCollectingFrom(clrType, _docxgen.TypeMapper);
+        compositeType.AddPartsByCollectingFrom(clrType, _typeMapper);
 
         if (!string.IsNullOrEmpty(compositeType.StringRepresentation))
         {
@@ -132,7 +143,7 @@ internal sealed class TypeGenerator
             visitedNames.Add(property.Name);
         }
 
-        foreach (FieldInfo field in types.SelectMany(type => type.GetFields(AllBindingFlags)))
+        foreach (FieldInfo field in types.SelectMany(type => type.GetFields(AllBindingFlags).OrderBy(field => field.IsStatic)))
         {
             if (TypeHelper.IsCompilerGenerated(field) || visitedNames.Contains(field.Name))
             {
@@ -151,7 +162,7 @@ internal sealed class TypeGenerator
         var field = new LuaField
         {
             Name = name,
-            Type = _docxgen.TypeMapper.MapToLuaType(fieldType),
+            Type = _typeMapper.MapToLuaType(fieldType),
             AccessModifier = accessModifier
         };
 
@@ -178,7 +189,7 @@ internal sealed class TypeGenerator
 
             LuaOperator? luaOperator = new()
             {
-                ResultingType = _docxgen.TypeMapper.MapToLuaType(method.ReturnType)
+                ResultingType = _typeMapper.MapToLuaType(method.ReturnType)
             };
 
             luaOperator = method switch
@@ -197,7 +208,7 @@ internal sealed class TypeGenerator
                 {
                     luaOperator = luaOperator with
                     {
-                        InputType = _docxgen.TypeMapper.MapToLuaType(parameterTypes[1])
+                        InputType = _typeMapper.MapToLuaType(parameterTypes[1])
                     };
                 }
 
@@ -208,7 +219,7 @@ internal sealed class TypeGenerator
 
     private void GenerateMethods(Type clrType, LuaClass luaClass, bool findAllMembers = false)
     {
-        var className = _docxgen.TypeMapper.GetQualifiedTypeName(clrType);
+        var className = _typeMapper.GetQualifiedTypeName(clrType);
 
         var methodGroups = (findAllMembers ? TypeHelper.GetInheritanceHierarchy(clrType) : [clrType])
             .SelectMany(type => type.GetMethods(AllBindingFlags))
@@ -240,8 +251,8 @@ internal sealed class TypeGenerator
                 IsMethodCallWithImplicitSelf = methodGroup.IsMethodCallWithImplicitSelf,
                 IsAsync = methodGroup.IsAsync,
                 AccessModifier = methodGroup.AccessModifier,
-                Parameters = GenerateParameters(primaryMethod),
-                ReturnTypes = GenerateReturnTypes(primaryMethod)
+                Parameters = SignatureBuilder.GenerateParameters(primaryMethod, _typeMapper),
+                ReturnTypes = SignatureBuilder.GenerateReturnTypes(primaryMethod, _typeMapper)
             };
 
             luaMethod.Overloads.AddRange(methodGroup.Overloads.Skip(1).Select(overloadMethod =>
@@ -249,8 +260,8 @@ internal sealed class TypeGenerator
                 return new LuaOverloadFunction
                 {
                     IsMethodCallWithImplicitSelf = !overloadMethod.IsStatic,
-                    Parameters = GenerateParameters(overloadMethod, considerOpPrec: true),
-                    ReturnTypes = GenerateReturnTypes(overloadMethod)
+                    Parameters = SignatureBuilder.GenerateParameters(overloadMethod, _typeMapper, considerOpPrec: true),
+                    ReturnTypes = SignatureBuilder.GenerateReturnTypes(overloadMethod, _typeMapper)
                 };
             }));
 
@@ -260,7 +271,7 @@ internal sealed class TypeGenerator
 
     private void GenerateGenericMethods(Type clrType, LuaClass luaClass, bool findAllMembers = false)
     {
-        var className = _docxgen.TypeMapper.GetQualifiedTypeName(clrType);
+        var className = _typeMapper.GetQualifiedTypeName(clrType);
 
         var genericMethods = (findAllMembers ? TypeHelper.GetInheritanceHierarchy(clrType) : [clrType])
             .SelectMany(type => type.GetMethods(AllBindingFlags))
@@ -275,9 +286,9 @@ internal sealed class TypeGenerator
                 IsMethodCallWithImplicitSelf = !method.IsStatic,
                 IsAsync = TypeHelper.IsAsyncMethod(method),
                 AccessModifier = method.AccessModifierMappingToLua(),
-                GenericParameters = GenerateGenericParameters(method, checkGeneric: false),
-                Parameters = GenerateParameters(method, prependGenericArgs: true),
-                ReturnTypes = GenerateReturnTypes(method)
+                GenericParameters = SignatureBuilder.GenerateGenericParameters(method, _typeMapper, checkGeneric: false),
+                Parameters = SignatureBuilder.GenerateParameters(method, _typeMapper, prependGenericArgs: true),
+                ReturnTypes = SignatureBuilder.GenerateReturnTypes(method, _typeMapper)
             };
 
             luaClass.Methods.Add(luaMethod);
@@ -286,7 +297,7 @@ internal sealed class TypeGenerator
 
     private void GenerateConstructors(Type clrType, LuaClass luaClass)
     {
-        string className = _docxgen.TypeMapper.GetQualifiedTypeName(clrType);
+        string className = _typeMapper.GetQualifiedTypeName(clrType);
         var constructors = clrType.GetConstructors(AllBindingFlags).ToList();
 
         if (constructors.Count == 0)
@@ -299,108 +310,16 @@ internal sealed class TypeGenerator
         {
             ClassName = className,
             AccessModifier = primaryConstructor.AccessModifierMappingToLua(),
-            Parameters = GenerateParameters(primaryConstructor)
+            Parameters = SignatureBuilder.GenerateParameters(primaryConstructor, _typeMapper)
         };
 
         luaConstructor.Overloads.AddRange(constructors.Skip(1).Select(overloadConstructor => new LuaOverloadFunction
         {
             IsMethodCallWithImplicitSelf = false,
-            Parameters = GenerateParameters(overloadConstructor, considerOpPrec: true),
+            Parameters = SignatureBuilder.GenerateParameters(overloadConstructor, _typeMapper, considerOpPrec: true),
             ReturnTypes = [new LuaReturnType(className)]
         }));
 
         luaClass.Constructors.Add(luaConstructor);
-    }
-
-    public List<LuaParameter> GenerateParameters(MethodBase method, bool considerOpPrec = false, bool prependGenericArgs = false)
-    {
-        var parameters = new List<LuaParameter>();
-
-        if (prependGenericArgs)
-        {
-            parameters.AddRange(
-                method.GetGenericArguments()
-                    .Select(genericArgument => new LuaParameter(
-                        Name: $"__genericMethodMaker_{genericArgument.Name}",
-                        Type: genericArgument.Name,
-                        IsOptional: false,
-                        IsVariadic: false)));
-        }
-
-        parameters.AddRange(
-            method.GetParameters()
-                .Where(parameter => !parameter.IsOut)
-                .Select(parameter =>
-                {
-                    var isVariadic = parameter.IsDefined(typeof(ParamArrayAttribute), inherit: false);
-                    var parameterType = _docxgen.TypeMapper.MapToLuaType(
-                        isVariadic
-                            ? parameter.ParameterType.GetElementType()!
-                            : parameter.ParameterType,
-                        considerOpPrec ? LuaTypePrecedence.Union : LuaTypePrecedence.Function);
-
-                    return new LuaParameter(
-                        EscapeLuaKeyword(parameter.Name ?? "arg"),
-                        parameterType,
-                        parameter.IsOptional,
-                        isVariadic
-                    );
-                }));
-
-        return parameters;
-    }
-
-    public List<LuaReturnType> GenerateReturnTypes(MethodInfo method, LuaTypePrecedence mainPrecedence = LuaTypePrecedence.Function)
-    {
-        List<LuaReturnType> outReturnTypes = method.GetParameters()
-            .Where(parameter => parameter.IsOut)
-            .Select(parameter => new LuaReturnType(_docxgen.TypeMapper.MapToLuaType(parameter.ParameterType, LuaTypePrecedence.Atom), parameter.Name))
-            .ToList();
-
-        string mainReturnType = _docxgen.TypeMapper.MapToLuaType(method.ReturnType, mainPrecedence);
-
-        if (outReturnTypes.Count == 0)
-        {
-            return mainReturnType == TypeMapper.Void ? [] : [new LuaReturnType(mainReturnType)];
-        }
-
-        return [new LuaReturnType(mainReturnType == TypeMapper.Void ? "nil" : mainReturnType), .. outReturnTypes];
-    }
-
-    private static string EscapeLuaKeyword(string name)
-    {
-        if (LuaKeywords.Contains(name))
-        {
-            return $"__{name}__";
-        }
-
-        return name;
-    }
-
-    public List<LuaGenericParameter> GenerateGenericParameters(MethodInfo method, bool checkGeneric = true)
-    {
-        if (checkGeneric && !TypeHelper.IsSupportedGenericMethod(method))
-        {
-            return [];
-        }
-
-        return method.GetGenericArguments()
-            .Select(genericArgument =>
-            {
-                Type[] constraints = genericArgument.GetGenericParameterConstraints();
-
-                string? constraint = null;
-                if (constraints.Length > 0)
-                {
-                    constraint = string.Join(", ", constraints.Select(_docxgen.TypeMapper.GetQualifiedTypeName));
-                }
-                else if (genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.ReferenceTypeConstraint))
-                {
-                    constraint = _docxgen.TypeMapper.GetQualifiedTypeName(typeof(object));
-                }
-
-                return new LuaGenericParameter(genericArgument.Name, constraint);
-            })
-            .ToList();
     }
 }

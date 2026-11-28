@@ -1,5 +1,5 @@
-using System.CodeDom.Compiler;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using EmmyLuaDocxgen.Configuration;
 using EmmyLuaDocxgen.Extensions;
 using EmmyLuaDocxgen.Generation;
@@ -9,13 +9,13 @@ namespace EmmyLuaDocxgen.AssemblyLoading;
 
 internal sealed class AssemblyLoader
 {
-    private readonly ILogger<AssemblyLoader> _logger;
-    private readonly TypeMapper _typeMapper;
+    private const string GeneratedCodeAttributeName = "System.CodeDom.Compiler.GeneratedCodeAttribute";
 
-    public AssemblyLoader(ILogger<AssemblyLoader> logger, TypeMapper typeMapper)
+    private readonly ILogger<AssemblyLoader> _logger;
+
+    public AssemblyLoader(ILogger<AssemblyLoader> logger)
     {
         _logger = logger;
-        _typeMapper = typeMapper;
     }
 
     public AssemblyLoadResult LoadAssembly(AssemblyOptions config)
@@ -29,36 +29,46 @@ internal sealed class AssemblyLoader
             return AssemblyLoadResult.NotFound;
         }
 
-        Assembly? assembly;
+        MetadataLoadContext? context = null;
+
         try
         {
-            assembly = Assembly.LoadFrom(assemblyPath);
+            context = CreateMetadataLoadContext(assemblyPath);
+            var assembly = context.LoadFromAssemblyPath(assemblyPath);
+            var types = CollectTypes(assembly, config.Types);
+
+            _logger.LogInformation("Found {TypeCount} types to generate", types.Count);
+
+            var assemblyName = assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(assemblyPath);
+            return new AssemblyLoadResult.Success(context, assembly, types, assemblyName);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Loading assembly failed: {Message}", ex.Message);
             LogLoaderExceptions(ex);
+            context?.Dispose();
             return AssemblyLoadResult.Failed;
         }
+    }
 
-        if (assembly == null)
+    private static MetadataLoadContext CreateMetadataLoadContext(string assemblyPath)
+    {
+        var assemblyDirectory = Path.GetDirectoryName(assemblyPath)!;
+        var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var runtimeAssembly in Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*.dll"))
         {
-            return AssemblyLoadResult.Failed;
+            paths[Path.GetFileName(runtimeAssembly)] = runtimeAssembly;
         }
 
-        try
+        foreach (var localAssembly in Directory.GetFiles(assemblyDirectory, "*.dll"))
         {
-            var types = CollectTypes(assembly, config.Types);
-            _logger.LogInformation("Found {TypeCount} types to generate", types.Count);
+            paths[Path.GetFileName(localAssembly)] = localAssembly;
+        }
 
-            var assemblyName = assembly.GetName();
-            return new AssemblyLoadResult.Success(assembly, types, assemblyName.Name ?? assemblyName.FullName);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Collecting types failed: {Message}", ex.Message);
-            return AssemblyLoadResult.Failed;
-        }
+        paths[Path.GetFileName(assemblyPath)] = assemblyPath;
+
+        return new MetadataLoadContext(new PathAssemblyResolver(paths.Values));
     }
 
     private List<Type> CollectTypes(Assembly assembly, List<string> typeFilters)
@@ -83,10 +93,10 @@ internal sealed class AssemblyLoader
         }
 
         var types = assembly.GetTypes()
-            .Concat(assembly.GetForwardedTypes())
+            .Concat(GetForwardedTypes(assembly))
             .Where(type => !type.IsGenericType && !type.IsSpecialName
                 && !TypeHelper.IsCompilerGenerated(type)
-                && !type.IsDefined(typeof(GeneratedCodeAttribute), inherit: false));
+                && !TypeHelper.HasCustomAttribute(type, GeneratedCodeAttributeName));
 
         if (typeFilters.Contains("*"))
         {
@@ -98,7 +108,7 @@ internal sealed class AssemblyLoader
             foreach (string filter in typeFilters)
             {
                 if (filter.Contains('*')
-                    ? _typeMapper.GetQualifiedTypeName(type).MatchesWildcard(filter)
+                    ? TypeHelper.GetQualifiedTypeName(type).MatchesWildcard(filter)
                     : type == assembly.GetType(filter))
                 {
                     filterUnused.Remove(filter);
@@ -121,6 +131,19 @@ internal sealed class AssemblyLoader
         }
 
         return result;
+    }
+
+    private IEnumerable<Type> GetForwardedTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetForwardedTypes();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to read forwarded types.");
+            return [];
+        }
     }
 
     private void LogLoaderExceptions(Exception ex)

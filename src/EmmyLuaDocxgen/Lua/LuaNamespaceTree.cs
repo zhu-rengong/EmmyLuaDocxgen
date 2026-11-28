@@ -15,19 +15,19 @@ public sealed class LuaNamespaceTree
 
     public SortedDictionary<string, LuaNamespaceTree> Children { get; }
 
-    public static LuaNamespaceTree ConstructNamespaceTree(List<Type> types, out string luaTable)
+    public static LuaNamespaceTree ConstructNamespaceTree(List<string> namespaces, out string luaTable)
     {
         var root = new LuaNamespaceTree("CS");
 
-        foreach (var type in types)
+        foreach (var namespaceName in namespaces)
         {
-            var tree = root;
-            if (string.IsNullOrEmpty(type.Namespace))
+            if (string.IsNullOrEmpty(namespaceName))
             {
                 continue;
             }
 
-            string[] namespaceSequence = type.Namespace.Split('.');
+            var tree = root;
+            string[] namespaceSequence = namespaceName.Split('.');
 
             foreach (string part in namespaceSequence)
             {

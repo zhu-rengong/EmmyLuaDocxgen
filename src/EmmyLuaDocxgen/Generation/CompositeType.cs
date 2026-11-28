@@ -33,7 +33,7 @@ internal sealed class CompositeType
 
     public void AddPartsByCollectingFrom(Type type, TypeMapper typeMapper)
     {
-        if (TypeMapper.LuaCompatibleTypes.TryGetValue(type, out var compatibleTypeName))
+        if (typeMapper.TryGetCompatibleTypeName(type, out var compatibleTypeName))
         {
             AddPart(compatibleTypeName, LuaTypePrecedence.Atom);
         }

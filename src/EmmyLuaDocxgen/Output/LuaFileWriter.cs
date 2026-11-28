@@ -9,7 +9,7 @@ namespace EmmyLuaDocxgen.Output;
 internal sealed class LuaFileWriter
 {
     private readonly ConcurrentBag<string> _generatedFiles = new();
-    private readonly List<Type> _clrTypes = new(1024);
+    private readonly List<string> _namespaces = new(1024);
     private readonly ILogger<LuaFileWriter> _logger;
 
     public LuaFileWriter(ILogger<LuaFileWriter> logger)
@@ -32,7 +32,7 @@ internal sealed class LuaFileWriter
         {
             var namespaceName = group.Key;
             var typeList = group.ToList();
-            _clrTypes.AddRange(typeList);
+            _namespaces.Add(namespaceName);
 
             writeTasks.Add(WriteLuaFileAsync(assemblyName, namespaceName, typeList, outputDir, typeGenerator, cancellationToken));
         }
@@ -76,7 +76,7 @@ internal sealed class LuaFileWriter
     {
         var luaGlobal = new LuaGlobal
         {
-            Types = _clrTypes
+            Namespaces = _namespaces
         };
 
         var outputPath = Path.Combine(outputDir, "global.lua");

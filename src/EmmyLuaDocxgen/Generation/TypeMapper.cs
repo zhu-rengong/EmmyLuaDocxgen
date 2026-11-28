@@ -1,5 +1,5 @@
-using System.Collections;
-using System.Collections.Immutable;
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using EmmyLuaDocxgen.Lua;
 
@@ -17,40 +17,34 @@ internal sealed class TypeMapper
 {
     public const string Void = "";
 
-    private static readonly Dictionary<Type, string> LuaCompatibleTypeNames = new()
-    {
-        [typeof(object)] = "userdata",
-        [typeof(bool)] = "boolean",
-        [typeof(sbyte)] = "integer",
-        [typeof(short)] = "integer",
-        [typeof(int)] = "integer",
-        [typeof(long)] = "integer",
-        [typeof(byte)] = "integer",
-        [typeof(ushort)] = "integer",
-        [typeof(uint)] = "integer",
-        [typeof(ulong)] = "integer",
-        [typeof(float)] = "number",
-        [typeof(double)] = "number",
-        [typeof(decimal)] = "number",
-        [typeof(char)] = "string",
-        [typeof(string)] = "string",
-        [typeof(System.Text.StringBuilder)] = "string",
-        [typeof(nint)] = "integer",
-        [typeof(nuint)] = "integer",
-        [typeof(IntPtr)] = "integer",
-        [typeof(UIntPtr)] = "integer"
-    };
+    public const string Object = "System.Object";
 
-    public static ImmutableDictionary<Type, string> LuaCompatibleTypes => LuaCompatibleTypeNames.ToImmutableDictionary();
+    private const string VoidTypeName = "System.Void";
+
+    private static readonly FrozenDictionary<string, string> LuaCompatibleTypeNames =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["System.Object"] = "userdata",
+            ["System.Boolean"] = "boolean",
+            ["System.SByte"] = "integer",
+            ["System.Int16"] = "integer",
+            ["System.Int32"] = "integer",
+            ["System.Int64"] = "integer",
+            ["System.Byte"] = "integer",
+            ["System.UInt16"] = "integer",
+            ["System.UInt32"] = "integer",
+            ["System.UInt64"] = "integer",
+            ["System.Single"] = "number",
+            ["System.Double"] = "number",
+            ["System.Decimal"] = "number",
+            ["System.Char"] = "string",
+            ["System.String"] = "string",
+            ["System.Text.StringBuilder"] = "string",
+            ["System.IntPtr"] = "integer",
+            ["System.UIntPtr"] = "integer"
+        }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private readonly Dictionary<Type, MapResult> _mapCache = new();
-    private readonly Dictionary<Type, string> _qualifiedNameCache = new();
-    private readonly DocumentationGenerator _docxgen;
-
-    public TypeMapper(DocumentationGenerator docxgen)
-    {
-        _docxgen = docxgen;
-    }
 
     public sealed record MapResult(string Name, LuaTypePrecedence Precedence);
 
@@ -61,16 +55,18 @@ internal sealed class TypeMapper
         return result.Precedence < minimumPrecedence ? $"({result.Name})" : result.Name;
     }
 
-    public string GetQualifiedTypeName(Type type)
+    public string GetQualifiedTypeName(Type type) => TypeHelper.GetQualifiedTypeName(type);
+
+    public bool TryGetCompatibleTypeName(Type type, [NotNullWhen(true)] out string? compatibleTypeName)
     {
-        if (_qualifiedNameCache.TryGetValue(type, out var cachedName))
+        if (type.FullName is string fullName && LuaCompatibleTypeNames.TryGetValue(fullName, out var mappedName))
         {
-            return cachedName;
+            compatibleTypeName = mappedName;
+            return true;
         }
 
-        return _qualifiedNameCache[type] = type.IsGenericType
-            ? "userdata"
-            : GetQualifiedTypeNameInternal(type);
+        compatibleTypeName = null;
+        return false;
     }
 
     private MapResult Map(Type type)
@@ -84,38 +80,9 @@ internal sealed class TypeMapper
         return result;
     }
 
-    private static string GetQualifiedTypeNameInternal(Type type)
-    {
-        var typeInfo = type.GetTypeInfo();
-        List<string> names = new(8);
-
-        if (typeInfo.Namespace is string ns)
-        {
-            names.AddRange(ns.Split('.'));
-        }
-
-        Type? declaringType = typeInfo.DeclaringType;
-        Stack<Type> types = [];
-        while (declaringType != null)
-        {
-            types.Push(declaringType);
-            declaringType = declaringType.DeclaringType;
-        }
-
-        while (types.Count > 0)
-        {
-            declaringType = types.Pop();
-            names.Add(declaringType.Name);
-        }
-
-        names.Add(typeInfo.Name);
-
-        return string.Join('.', names);
-    }
-
     private MapResult MapTypeInternal(Type type)
     {
-        if (type == typeof(void))
+        if (type.FullName == VoidTypeName)
         {
             return new(Void, LuaTypePrecedence.Atom);
         }
@@ -148,8 +115,8 @@ internal sealed class TypeMapper
 
             if (invokeMethod != null)
             {
-                parameters = _docxgen.TypeGenerator.GenerateParameters(invokeMethod, considerOpPrec: true);
-                returnTypes = _docxgen.TypeGenerator.GenerateReturnTypes(invokeMethod, LuaTypePrecedence.Atom);
+                parameters = SignatureBuilder.GenerateParameters(invokeMethod, this, considerOpPrec: true);
+                returnTypes = SignatureBuilder.GenerateReturnTypes(invokeMethod, this, LuaTypePrecedence.Atom);
             }
 
             var parameterList = LuaCallable.GenerateParameterList(parameters, forAnnotation: true);
@@ -157,12 +124,12 @@ internal sealed class TypeMapper
             return new($"fun({parameterList}){returnList}", LuaTypePrecedence.Function);
         }
 
-        if (Nullable.GetUnderlyingType(type) is Type underlyingType)
+        if (TypeHelper.IsNullable(type, out Type? underlyingType))
         {
             return new($"{MapToLuaType(underlyingType, LuaTypePrecedence.Union)}|nil", LuaTypePrecedence.Union);
         }
 
-        if (LuaCompatibleTypeNames.TryGetValue(type, out string? compatibleTypeName))
+        if (TryGetCompatibleTypeName(type, out string? compatibleTypeName))
         {
             return new(compatibleTypeName, LuaTypePrecedence.Atom);
         }

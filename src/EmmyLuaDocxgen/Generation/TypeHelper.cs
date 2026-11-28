@@ -6,18 +6,51 @@ namespace EmmyLuaDocxgen.Generation;
 
 internal static class TypeHelper
 {
-    public static bool IsCompilerGenerated(MemberInfo member) =>
-        member.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false);
+    private const string CompilerGeneratedAttributeName = "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
+    private const string AsyncStateMachineAttributeName = "System.Runtime.CompilerServices.AsyncStateMachineAttribute";
+    private const string ParamArrayAttributeName = "System.ParamArrayAttribute";
+    private const string TaskTypeName = "System.Threading.Tasks.Task";
+    private const string DelegateTypeName = "System.Delegate";
+    private const string NullableTypeName = "System.Nullable`1";
+    private const string ObjectTypeName = "System.Object";
+    private const string GenericInterfaceDefinitionMismatch = "Must be a generic definition type!";
 
-    public static bool IsCompilerGenerated(Type? type)
+    public static bool HasCustomAttribute(MemberInfo member, string attributeFullName) =>
+        HasCustomAttribute(member.CustomAttributes, attributeFullName);
+
+    public static bool HasCustomAttribute(ParameterInfo parameter, string attributeFullName) =>
+        HasCustomAttribute(parameter.CustomAttributes, attributeFullName);
+
+    private static bool HasCustomAttribute(IEnumerable<CustomAttributeData> attributes, string attributeFullName)
     {
-        if (type == null)
+        foreach (var attribute in attributes)
         {
-            return false;
+            Type? attributeType;
+
+            try
+            {
+                attributeType = attribute.AttributeType;
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            if (attributeType.FullName == attributeFullName)
+            {
+                return true;
+            }
         }
 
-        return type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) || IsCompilerGenerated(type.DeclaringType);
+        return false;
     }
+
+    public static bool IsCompilerGenerated(MemberInfo member) => HasCustomAttribute(member, CompilerGeneratedAttributeName);
+
+    public static bool IsCompilerGenerated(Type? type) =>
+        type != null && (HasCustomAttribute(type, CompilerGeneratedAttributeName) || IsCompilerGenerated(type.DeclaringType));
+
+    public static bool IsParamArray(ParameterInfo parameter) => HasCustomAttribute(parameter, ParamArrayAttributeName);
 
     public static bool IsGenericMethod(MethodInfo method) =>
         method.IsGenericMethodDefinition || method.ContainsGenericParameters;
@@ -57,10 +90,36 @@ internal static class TypeHelper
     }
 
     public static bool IsAsyncMethod(MethodInfo method) =>
-        typeof(Task).IsAssignableFrom(method.ReturnType) ||
-        method.CustomAttributes.Any(attribute => attribute.AttributeType == typeof(AsyncStateMachineAttribute));
+        IsAssignableTo(method.ReturnType, TaskTypeName) || HasCustomAttribute(method, AsyncStateMachineAttributeName);
 
-    public static bool IsDelegateType(Type type) => typeof(Delegate).IsAssignableFrom(type);
+    public static bool IsDelegateType(Type type) => IsAssignableTo(type, DelegateTypeName);
+
+    public static bool IsNullable(Type type, [NotNullWhen(true)] out Type? underlyingType)
+    {
+        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == NullableTypeName)
+        {
+            underlyingType = type.GetGenericArguments()[0];
+            return true;
+        }
+
+        underlyingType = null;
+        return false;
+    }
+
+    public static bool IsObject(Type type) => type.FullName == ObjectTypeName;
+
+    public static bool IsAssignableTo(Type type, string baseTypeFullName)
+    {
+        for (var current = type; current != null; current = current.BaseType)
+        {
+            if (current.FullName == baseTypeFullName)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public static IEnumerable<Type> GetInheritanceHierarchy(this Type type)
     {
@@ -74,10 +133,10 @@ internal static class TypeHelper
     {
         if (!genericInterfaceDefinition.IsGenericTypeDefinition)
         {
-            throw new ArgumentException("Must be a generic definition type!", nameof(genericInterfaceDefinition));
+            throw new ArgumentException(GenericInterfaceDefinitionMismatch, nameof(genericInterfaceDefinition));
         }
 
-        if (type.IsGenericType && type.GetGenericTypeDefinition() == genericInterfaceDefinition)
+        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == genericInterfaceDefinition.FullName)
         {
             implementation = type;
             return true;
@@ -85,7 +144,7 @@ internal static class TypeHelper
 
         foreach (var interfaceType in type.GetInterfaces())
         {
-            if (interfaceType.IsGenericType && interfaceType.GetGenericTypeDefinition() == genericInterfaceDefinition)
+            if (interfaceType.IsGenericType && interfaceType.GetGenericTypeDefinition().FullName == genericInterfaceDefinition.FullName)
             {
                 implementation = interfaceType;
                 return true;
@@ -94,6 +153,37 @@ internal static class TypeHelper
 
         implementation = null;
         return false;
+    }
+
+    public static string GetQualifiedTypeName(Type type) =>
+        type.IsGenericType ? "userdata" : GetQualifiedTypeNameInternal(type);
+
+    private static string GetQualifiedTypeNameInternal(Type type)
+    {
+        List<string> names = new(8);
+
+        if (type.Namespace is string namespaceName)
+        {
+            names.AddRange(namespaceName.Split('.'));
+        }
+
+        Type? declaringType = type.DeclaringType;
+        Stack<Type> declaringTypes = [];
+        while (declaringType != null)
+        {
+            declaringTypes.Push(declaringType);
+            declaringType = declaringType.DeclaringType;
+        }
+
+        while (declaringTypes.Count > 0)
+        {
+            declaringType = declaringTypes.Pop();
+            names.Add(declaringType.Name);
+        }
+
+        names.Add(type.Name);
+
+        return string.Join('.', names);
     }
 
     public static string GetSimpleMemberName(MemberInfo member)

@@ -12,15 +12,9 @@ internal sealed class DocumentationGenerator
 
     public DocumentationGenerator(ILogger<AssemblyLoader> assemblyLogger, ILogger<LuaFileWriter> fileWriterLogger)
     {
-        TypeMapper = new TypeMapper(this);
-        TypeGenerator = new TypeGenerator(this);
-        _assemblyLoader = new AssemblyLoader(assemblyLogger, TypeMapper);
+        _assemblyLoader = new AssemblyLoader(assemblyLogger);
         _fileWriter = new LuaFileWriter(fileWriterLogger);
     }
-
-    public TypeMapper TypeMapper { get; }
-
-    public TypeGenerator TypeGenerator { get; }
 
     public async Task GenerateAsync(GeneratorOptions config, CancellationToken cancellationToken = default)
     {
@@ -30,9 +24,17 @@ internal sealed class DocumentationGenerator
         {
             var result = _assemblyLoader.LoadAssembly(assemblyOptions);
 
-            if (result is AssemblyLoadResult.Success success)
+            if (result is not AssemblyLoadResult.Success success)
             {
-                await _fileWriter.WriteLuaFilesAsync(success.AssemblyName, success.Types, config.OutputDir, TypeGenerator, cancellationToken);
+                continue;
+            }
+
+            using (success)
+            {
+                var typeMapper = new TypeMapper();
+                var typeGenerator = new TypeGenerator(typeMapper);
+
+                await _fileWriter.WriteLuaFilesAsync(success.AssemblyName, success.Types, config.OutputDir, typeGenerator, cancellationToken);
             }
         }
 
