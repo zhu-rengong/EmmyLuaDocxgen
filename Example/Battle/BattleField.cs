@@ -55,6 +55,18 @@ public class BattleField
 
     public BattleEntity? Find(EntityFilter filter) => _entities.FirstOrDefault(e => filter(e));
 
+    public bool TryTake(string name, out BattleEntity? entity)
+    {
+        entity = this[name];
+        return entity != null;
+    }
+
+    public void Divide(int value, out int quotient, out int remainder)
+    {
+        quotient = value / 2;
+        remainder = value - (quotient * 2);
+    }
+
     public void NextTurn() => _turn++;
 
     public void EndBattle() => IsOver = true;

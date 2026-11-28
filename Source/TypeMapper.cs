@@ -142,21 +142,17 @@ internal sealed class TypeMapper
         if (TypeHelper.IsDelegateType(type))
         {
             var invokeMethod = type.GetMethod("Invoke");
-            List<LuaParameter>? parameters;
-            string? returnType;
+            List<LuaParameter> parameters = [];
+            List<string> returnTypes = [];
+
             if (invokeMethod != null)
             {
                 parameters = _docxgen.TypeGenerator.GenerateParameters(invokeMethod, considerOpPrec: true);
-                returnType = MapToLuaType(invokeMethod.ReturnType, LuaTypePrecedence.Atom);
-            }
-            else
-            {
-                parameters = [];
-                returnType = MapToLuaType(typeof(void));
+                returnTypes = _docxgen.TypeGenerator.GenerateReturnTypes(invokeMethod, LuaTypePrecedence.Atom);
             }
 
             var paramStr = LuaCallable.GenerateParameterList(parameters, forAnnotation: true);
-            var returnStr = returnType == Void ? "" : $": {returnType}";
+            var returnStr = returnTypes.Count > 0 ? $": {string.Join(", ", returnTypes)}" : "";
             return new($"fun({paramStr}){returnStr}", LuaTypePrecedence.Function);
         }
 

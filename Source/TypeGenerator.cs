@@ -231,8 +231,6 @@ internal sealed class TypeGenerator
         foreach (var methodGroup in methodGroups)
         {
             var primaryMethod = methodGroup.Overloads[0];
-            string luaReturnType = _docxgen.TypeMapper.MapToLuaType(primaryMethod.ReturnType);
-            var parameters = GenerateParameters(primaryMethod);
 
             var luaMethod = new LuaMethod
             {
@@ -241,8 +239,8 @@ internal sealed class TypeGenerator
                 IsMethodCallWithImplicitSelf = methodGroup.IsMethodCallWithImplicitSelf,
                 IsAsync = methodGroup.IsAsync,
                 AccessModifier = methodGroup.AccessModifier,
-                Parameters = parameters,
-                ReturnType = luaReturnType
+                Parameters = GenerateParameters(primaryMethod),
+                ReturnTypes = GenerateReturnTypes(primaryMethod)
             };
 
             luaMethod.Overloads.AddRange(methodGroup.Overloads.Skip(1).Select(overloadMethod =>
@@ -251,7 +249,7 @@ internal sealed class TypeGenerator
                 {
                     IsMethodCallWithImplicitSelf = !overloadMethod.IsStatic,
                     Parameters = GenerateParameters(overloadMethod, considerOpPrec: true),
-                    ReturnType = _docxgen.TypeMapper.MapToLuaType(overloadMethod.ReturnType)
+                    ReturnTypes = GenerateReturnTypes(overloadMethod)
                 };
             }));
 
@@ -269,9 +267,6 @@ internal sealed class TypeGenerator
 
         foreach (var method in genericMethods)
         {
-            string luaReturnType = _docxgen.TypeMapper.MapToLuaType(method.ReturnType);
-            var genericParameters = GenerateGenericParameters(method, checkGeneric: false);
-
             var luaMethod = new LuaGenericMethod
             {
                 ClassName = className,
@@ -279,9 +274,9 @@ internal sealed class TypeGenerator
                 IsMethodCallWithImplicitSelf = !method.IsStatic,
                 IsAsync = TypeHelper.IsAsyncMethod(method),
                 AccessModifier = method.AccessModifierMappingToLua(),
-                GenericParameters = genericParameters,
+                GenericParameters = GenerateGenericParameters(method, checkGeneric: false),
                 Parameters = GenerateParameters(method, prependGenericArgs: true),
-                ReturnType = luaReturnType
+                ReturnTypes = GenerateReturnTypes(method)
             };
 
             luaClass.Methods.Add(luaMethod);
@@ -303,12 +298,11 @@ internal sealed class TypeGenerator
             Parameters = GenerateParameters(primaryCtor)
         };
 
-        // Add overload signatures
         luaCtor.Overloads.AddRange(ctors.Skip(1).Select(overloadCtor => new LuaOverloadFunction
         {
             IsMethodCallWithImplicitSelf = false,
             Parameters = GenerateParameters(overloadCtor, considerOpPrec: true),
-            ReturnType = className
+            ReturnTypes = [className]
         }));
 
         luaClass.Constructors.Add(luaCtor);
@@ -331,6 +325,7 @@ internal sealed class TypeGenerator
 
         parameters.AddRange(
             method.GetParameters()
+                .Where(p => !p.IsOut)
                 .Select(p =>
                 {
                     var isVariadic = p.IsDefined(typeof(ParamArrayAttribute), inherit: false);
@@ -349,6 +344,23 @@ internal sealed class TypeGenerator
                 }));
 
         return parameters;
+    }
+
+    public List<string> GenerateReturnTypes(MethodInfo method, LuaTypePrecedence mainPrecedence = LuaTypePrecedence.Function)
+    {
+        List<string> outReturnTypes = method.GetParameters()
+            .Where(p => p.IsOut)
+            .Select(p => _docxgen.TypeMapper.MapToLuaType(p.ParameterType, LuaTypePrecedence.Atom))
+            .ToList();
+
+        string mainReturnType = _docxgen.TypeMapper.MapToLuaType(method.ReturnType, mainPrecedence);
+
+        if (outReturnTypes.Count == 0)
+        {
+            return mainReturnType == TypeMapper.Void ? [] : [mainReturnType];
+        }
+
+        return [mainReturnType == TypeMapper.Void ? "nil" : mainReturnType, .. outReturnTypes];
     }
 
     /// <summary>
