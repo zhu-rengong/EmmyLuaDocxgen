@@ -2,70 +2,122 @@
 
 # EmmyLua Doc Generator
 
-This tool loads C# assemblies and converts their types into [EmmyLua](https://emmylua.github.io/index.html) documentation following the standards of [MoonSharp](https://github.com/moonsharp-devs/moonsharp/) and the [LuaLS](https://github.com/LuaLS/lua-language-server).
+Loads C# assemblies and converts their types into [EmmyLua](https://emmylua.github.io/index.html) definition files that follow the runtime shape of [MoonSharp](https://github.com/moonsharp-devs/moonsharp/) and the annotation rules of [LuaLS](https://github.com/LuaLS/lua-language-server), so that editors can provide completion, hover and signature hints.
+
+## Requirements
+
+- .NET 10 SDK
 
 ## Features
 
-- Loads DLL assemblies based on .NET reflection
-- Type declarations
-  - `@class name: base, interface, ...`: Classes and interfaces. Only base types other than `System.Object`/`System.ValueType` and interfaces declared in the same assembly are kept
-  - `@enum name`: Enums, mapped as a table of constant members
-  - `@alias name fun(...)`: Delegate types
-- Members follow what MoonSharp exposes at runtime
-  - `constructor`: Emitted as the `__new` member, with overloads via `@overload`
-  - `method`: Instance methods are declared with `:` (implicit self), static methods with `.`; supports overloads, `async`, optional and variadic parameters, and `out` parameters
-  - `property`: Emitted as `@field` with the same read/write access as the CLR property
-  - `indexer`: Emitted as `@field [keyType] valueType`
-  - `@operator`: Operator overloads, supports `add`, `sub`, `mul`, `div`, `unm`
-- Annotation coverage
-  - `@param`, `@return`, `@generic`, `@overload`, `@field`, `@operator`, `@nodiscard`, `@async`, `@deprecated`, `@meta`
-  - Member access modifiers: `@private`, `@protected`, `@package`
-- Composite Type Mapping
-  - `TValue this[TKey idx]`: `{ [TKey]: TValue }`
-  - `IEnumerable<T>`, `IEnumerator<T>`: `fun(): T`
-  - `Nullable<T>`: `T|nil`
-  - Unrecognized `userdata` is mapped as composite types to provide more precise code hints
+### Type declarations
+
+- `@class name: base, interface, ...`: Classes and interfaces. Only base types other than `System.Object`/`System.ValueType`, plus interfaces declared in the same assembly, are kept
+- `@enum name`: Enums, mapped as a table of constant members
+- `@alias name fun(...)`: Delegate types
+- `@operator`: Operator overloads, supports `add`, `sub`, `mul`, `div`, `unm`
+
+### Member shape
+
+Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes them:
+
+| CLR member | Generated shape |
+| --- | --- |
+| Constructor | `function CS.Ns.Type.__new(...) end`, extra signatures via `@overload` |
+| Instance method | `function CS.Ns.Type:Method(...) end` (implicit self) |
+| Static method | `function CS.Ns.Type.Method(...) end` |
+| Property / field | `---@field [visibility] Name type` |
+| Indexer | `---@field [keyType] valueType` |
+
+- Supports overloads, `async`, generic methods, optional parameters, `params` variadic parameters and `out` parameters (moved into `@return`)
+- No `get_`/`set_` accessor stubs are emitted, properties are read and written through their `@field`
+
+### Annotations
+
+`@meta`, `@class`, `@enum`, `@alias`, `@field`, `@operator`, `@generic`, `@overload`, `@param`, `@return`, `@nodiscard`, `@async`, `@deprecated`, `@private`, `@protected`, `@package`
+
+### Composite type mapping
+
+- `TValue this[TKey idx]`: `{ [TKey]: TValue }`
+- `IEnumerable<T>`, `IEnumerator<T>`: `fun(): T`
+- `Nullable<T>`: `T|nil`
+- Delegate types: `fun(...)`
+- Unrecognized `userdata`: mapped as composite types to provide more precise code hints
 
 ## Usage
 
 ### 1. Create a configuration file
 
-Create a JSONC configuration file (refer to `config.jsonc`). Comments and trailing commas are supported:
+Create a JSONC configuration file (see `config.jsonc` at the repository root). Comments and trailing commas are supported:
 
 ```jsonc
 {
   // Assemblies to load
   "assemblies": [
     {
+      // DLL path, relative or absolute
       "path": "path/to/assembly.dll",
+
+      // Type filters
       "types": [
         "Namespace.Type1",
-        "Namespace.Type2",
+        "Namespace.*",
         "*"
-      ]
-    }
+      ],
+    },
   ],
-  "outputDir": "output"
+
+  // Output directory, defaults to "output"
+  "outputDir": "output",
 }
 ```
 
-#### Configuration Explanation
+#### Configuration reference
 
-- `assemblies` - List of assemblies to load
-  - `path` - Path to the DLL file (supports relative or absolute paths; relative paths are resolved against the current working directory)
-  - `types` - List of types to generate documentation for (generics are not supported)
-    - `"NS1.NS2.ClassName"` - Specify the full type name
-    - `"NS1.NS2.ClassName+NestedClass"` - Nested types
-    - `"NS1.NS2.*"` - All types in a namespace
-- `outputDir` - Output directory (defaults to "output")
+- `assemblies` - Assemblies to load, at least one entry
+  - `path` - Path to the DLL file (relative paths are resolved against the current working directory)
+  - `types` - Types to generate, at least one filter (generic types are not supported)
+    - `"NS1.NS2.ClassName"` - Full type name
+    - `"NS1.NS2.ClassName+NestedClass"` - Nested type
+    - `"NS1.NS2.*"` - Every type in the namespace
+    - `"*"` - Every type in the assembly
+- `outputDir` - Output directory (defaults to `output`, can be overridden with `--output`)
 
 ### 2. Run the generator
 
 ```bash
-dotnet run -- config.jsonc
+# From the repository root
+dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
+
+# With an explicit config, output directory and verbose logging
+dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- --config config.jsonc --output out --verbose
 ```
 
-### 3. Try the bundled example
+| Argument | Description |
+| --- | --- |
+| `config` | Configuration file path (positional) |
+| `-c`, `--config` | Configuration file path (alternative to the positional argument) |
+| `-o`, `--output` | Overrides `outputDir` from the configuration file |
+| `-v`, `--verbose` | Enables debug logging |
+
+### 3. Output layout
+
+One file per namespace, placed under the assembly name; the root `global.lua` declares the `CS` namespace tree:
+
+```
+output/
+├── Example/
+│   └── Example/
+│       ├── Battle.lua
+│       └── Core.lua
+└── global.lua
+```
+
+- Every file starts with `---@meta`, followed by the source assembly and namespace
+- Types live under the `CS.` prefix, e.g. `CS.Example.Core.Vector2Int`
+- Types without a namespace are written to `output/<assembly>/-.lua`
+
+### 4. Try the bundled example
 
 The repository ships with a sample library under `Example/` and a ready-to-use `config.jsonc`:
 
@@ -77,26 +129,40 @@ dotnet build Example/Example.csproj
 dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 ```
 
-The generated files are written to `output/Example/Example/Core.lua`, `output/Example/Example/Battle.lua` and `output/global.lua`. Open `Example/demo.lua` in an editor with LuaLS to see completions and hover hints; `.luarc.json` disables gitignore filtering so the ignored `output/` directory is still indexed.
+The generated files are written to `output/Example/Example/Core.lua`, `output/Example/Example/Battle.lua` and `output/global.lua`. Open `Example/demo.lua` in an editor with LuaLS to see completions and hover hints; the root `.luarc.json` disables gitignore filtering so the ignored `output/` directory is still indexed.
 
-The sample covers enums, classes/interfaces/inheritance, nested types, static classes, structs, fields, properties, indexers, overloads, generic methods, optional and variadic parameters, constructors, operators, delegates, nullable types, arrays, generic collections, access modifiers, async methods and Lua keyword escaping.
+The sample covers enums, classes/interfaces/inheritance, nested types, static classes, structs, fields, properties, indexers, overloads, generic methods, optional and variadic parameters, constructors, operators, delegates, nullable types, arrays, generic collections, access modifiers, `[Obsolete]` members, async methods and Lua keyword escaping.
 
-### 4. Generated Example
+### 5. Generated example
+
 - [Barotrauma Lua Annotations](https://github.com/zhu-rengong/Barotrauma-Lua-Annotations)
 
-## Dependencies
+## Repository layout
 
-- .NET 8.0 or higher
+```
+├── src/EmmyLuaDocxgen/          Generator (CLI, configuration, assembly loading, annotation model, output)
+├── tests/EmmyLuaDocxgen.Tests/  Unit tests and end-to-end snapshots
+├── Example/                     Sample library and demo.lua
+└── config.jsonc                 Sample configuration
+```
+
+Local verification:
+
+```bash
+dotnet build
+dotnet test
+```
 
 ## Notes
+
 - Generated documentation uses the `CS.` prefix for namespaces, consistent with xLua
 - `CS.Namespace.Type` stands for the static userdata that LuaCs returns from `LuaUserData.CreateStatic("Namespace.Type")`, so instances are created with `CS.Namespace.Type.__new(...)`
 - Instance members are called with `:`, static members with `.`; MoonSharp accepts both forms because it skips the leading `self` on method calls
-- `get_`/`set_` accessor stubs are not emitted, properties are read and written through their `@field`
 - Generic methods take their type arguments as leading parameters named `generic0`, `generic1`, ... just like MoonSharp's `GenericMethodMemberDescriptor`
+- Only public instance constructors are emitted, so abstract types and types without a public constructor get no `__new`
 - Lua keywords are automatically escaped (e.g., `and` becomes `__and__`)
-- Except for the key generics, other types are mapped as `userdata`
-- Compiler-generated members are automatically filtered out
+- Member types that cannot be mapped to a concrete Lua type fall back to `userdata`
+- Compiler-generated members and types are automatically filtered out
 - The first parameter type for operator overloads must be the same as the declaring class
 - Multidimensional indexers are not supported
 - Output is written with `LF` line endings so generated files are identical on every platform

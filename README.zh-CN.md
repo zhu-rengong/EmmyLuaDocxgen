@@ -2,72 +2,124 @@
 
 # EmmyLua 文档生成器
 
-通过加载 C# 程序集，将其中的类型转换为遵循 [MoonSharp](https://github.com/moonsharp-devs/moonsharp/) 和 [LuaLS](https://github.com/LuaLS/lua-language-server) 标准的 [EmmyLua](https://emmylua.github.io/index.html) 文档。
+加载 C# 程序集，把其中的类型转换为遵循 [MoonSharp](https://github.com/moonsharp-devs/moonsharp/) 运行期形态与 [LuaLS](https://github.com/LuaLS/lua-language-server) 注解规范的 [EmmyLua](https://emmylua.github.io/index.html) 定义文件，供编辑器的补全、悬停与签名提示使用。
+
+## 运行要求
+
+- .NET 10 SDK
 
 ## 功能特性
 
-- 基于 .NET 反射加载 DLL 程序集
-- 类型声明
-  - `@class name: base, interface, ...`: 类与接口，只保留 `System.Object`/`System.ValueType` 之外的基类与同一程序集内声明的接口
-  - `@enum name`: 枚举，映射为常量成员表
-  - `@alias name fun(...)`: 委托类型
-- 成员呈现遵循 MoonSharp 运行期暴露方式
-  - `constructor`: 生成为 `__new` 成员，重载由 `@overload` 描述
-  - `method`: 实例方法用 `:` 声明（隐式 self），静态方法用 `.`；支持重载、`async`、可选参数、可变参数与 `out` 参数
-  - `property`: 生成为 `@field`，读写能力与 CLR 属性一致
-  - `indexer`: 生成为 `@field [keyType] valueType`
-  - `@operator`: 运算符重载，支持 `add`, `sub`, `mul`, `div`, `unm`
-- 注解覆盖
-  - `@param`、`@return`、`@generic`、`@overload`、`@field`、`@operator`、`@nodiscard`、`@async`、`@deprecated`、`@meta`
-  - 成员访问修饰符：`@private`、`@protected`、`@package`
-- 复合类型映射
-  - `TValue this[TKey idx]`: `{ [TKey]: TValue }`
-  - `IEnumerable<T>`, `IEnumerator<T>`: `fun(): T`
-  - `Nullable<T>`: `T|nil`
-  - 对于无法识别的`userdata`，会被映射为复合类型以提供更精确的代码提示
+### 类型声明
+
+- `@class name: base, interface, ...`：类与接口；只保留 `System.Object`/`System.ValueType` 之外的基类，以及同一程序集内声明的接口
+- `@enum name`：枚举，映射为常量成员表
+- `@alias name fun(...)`：委托类型
+- `@operator`：运算符重载，支持 `add`、`sub`、`mul`、`div`、`unm`
+
+### 成员呈现
+
+成员形态与 MoonSharp `StandardUserDataDescriptor` 实际暴露的方式一致：
+
+| CLR 成员 | 生成形态 |
+| --- | --- |
+| 构造器 | `function CS.Ns.Type.__new(...) end`，重载由 `@overload` 描述 |
+| 实例方法 | `function CS.Ns.Type:Method(...) end`（隐式 self） |
+| 静态方法 | `function CS.Ns.Type.Method(...) end` |
+| 属性 / 字段 | `---@field [可见性] Name type` |
+| 索引器 | `---@field [keyType] valueType` |
+
+- 支持重载、`async`、泛型方法、可选参数、`params` 可变参数与 `out` 参数（移入 `@return`）
+- 不再生成 `get_`/`set_` 访问器 stub，属性通过 `@field` 读写
+
+### 注解覆盖
+
+`@meta`、`@class`、`@enum`、`@alias`、`@field`、`@operator`、`@generic`、`@overload`、`@param`、`@return`、`@nodiscard`、`@async`、`@deprecated`、`@private`、`@protected`、`@package`
+
+### 复合类型映射
+
+- `TValue this[TKey idx]`：`{ [TKey]: TValue }`
+- `IEnumerable<T>`、`IEnumerator<T>`：`fun(): T`
+- `Nullable<T>`：`T|nil`
+- 委托类型：`fun(...)`
+- 无法识别的 `userdata`：映射为复合类型，提供更精确的代码提示
 
 ## 使用方法
 
 ### 1. 创建配置文件
 
-创建 JSONC 配置文件（参考 `config.jsonc`），支持注释与尾逗号：
+创建 JSONC 配置文件（参考仓库根的 `config.jsonc`），支持注释与尾逗号：
 
 ```jsonc
 {
   // 要加载的程序集
   "assemblies": [
     {
+      // DLL 路径，支持相对路径与绝对路径
       "path": "path/to/assembly.dll",
+
+      // 类型过滤器
       "types": [
         "Namespace.Type1",
-        "Namespace.Type2",
+        "Namespace.*",
         "*"
       ],
-    }
+    },
   ],
-  "outputDir": "output"
+
+  // 输出目录，默认为 "output"
+  "outputDir": "output",
 }
 ```
 
 #### 配置说明
 
-- `assemblies` - 要加载的程序集列表
-  - `path` - DLL 文件路径（支持相对或绝对路径；相对路径以当前工作目录为基准）
-  - `types` - 要生成文档的类型列表（不支持泛型）
-    - `"NS1.NS2.ClassName"` - 指定完整类型名
+- `assemblies` - 要加载的程序集列表，至少一项
+  - `path` - DLL 文件路径（相对路径以运行生成器时的当前工作目录为基准）
+  - `types` - 要生成文档的类型列表，至少一项（不支持泛型类型）
+    - `"NS1.NS2.ClassName"` - 完整类型名
     - `"NS1.NS2.ClassName+NestedClass"` - 嵌套类型
     - `"NS1.NS2.*"` - 命名空间下的全部类型
-- `outputDir` - 输出目录（默认为 "output"）
+    - `"*"` - 程序集中的全部类型
+- `outputDir` - 输出目录（默认为 `output`，可用 `--output` 覆盖）
 
 ### 2. 运行生成器
 
 ```bash
-dotnet run -- config.jsonc
+# 在仓库根目录执行
+dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
+
+# 指定配置、输出目录与详细日志
+dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- --config config.jsonc --output out --verbose
 ```
 
-### 3. 试用内置示例
+| 参数 | 说明 |
+| --- | --- |
+| `config` | 配置文件路径（位置参数） |
+| `-c`, `--config` | 配置文件路径（与位置参数二选一） |
+| `-o`, `--output` | 覆盖配置文件中的 `outputDir` |
+| `-v`, `--verbose` | 输出调试级别日志 |
 
-仓库在 `Example/` 下提供了示例类库，并附带可直接使用的 `config.jsonc`：
+### 3. 输出结构
+
+每个命名空间输出一个文件，路径由「程序集名 + 命名空间」决定；顶层 `global.lua` 提供 `CS` 命名空间树：
+
+```
+output/
+├── Example/
+│   └── Example/
+│       ├── Battle.lua
+│       └── Core.lua
+└── global.lua
+```
+
+- 每个文件以 `---@meta` 开头，后跟来源程序集与命名空间注释
+- 类型统一挂在 `CS.` 前缀的命名空间下，例如 `CS.Example.Core.Vector2Int`
+- 无命名空间的类型输出为 `output/<程序集名>/-.lua`
+
+### 4. 试用内置示例
+
+仓库在 `Example/` 下提供了示例类库与可直接使用的 `config.jsonc`：
 
 ```bash
 # 1) 构建示例类库
@@ -77,26 +129,40 @@ dotnet build Example/Example.csproj
 dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 ```
 
-生成结果位于 `output/Example/Example/Core.lua`、`output/Example/Example/Battle.lua` 与 `output/global.lua`。用支持 LuaLS 的编辑器打开 `Example/demo.lua` 即可查看补全与悬停提示；`.luarc.json` 关闭了 gitignore 过滤，使被忽略的 `output/` 目录仍能被索引。
+生成结果位于 `output/Example/Example/Core.lua`、`output/Example/Example/Battle.lua` 与 `output/global.lua`。用支持 LuaLS 的编辑器打开 `Example/demo.lua` 即可查看补全与悬停提示；仓库根的 `.luarc.json` 关闭了 gitignore 过滤，使被忽略的 `output/` 目录仍能被索引。
 
-示例覆盖枚举、类/接口/继承、嵌套类型、静态类、结构体、字段、属性、索引器、重载、泛型方法、可选与可变参数、构造器、运算符、委托、Nullable、数组、泛型集合、访问修饰符、异步方法与 Lua 关键字转义。
+示例覆盖枚举、类/接口/继承、嵌套类型、静态类、结构体、字段、属性、索引器、重载、泛型方法、可选与可变参数、构造器、运算符、委托、Nullable、数组、泛型集合、访问修饰符、`[Obsolete]` 成员、异步方法与 Lua 关键字转义。
 
-### 4. 生成示例
-- [潜渊症Lua注解](https://github.com/zhu-rengong/Barotrauma-Lua-Annotations)
+### 5. 生成示例
 
-## 依赖项
+- [潜渊症 Lua 注解](https://github.com/zhu-rengong/Barotrauma-Lua-Annotations)
 
-- .NET 8.0 或更高版本
+## 仓库结构
+
+```
+├── src/EmmyLuaDocxgen/          生成器主体（CLI、配置、程序集加载、注解模型、输出）
+├── tests/EmmyLuaDocxgen.Tests/  单元测试与端到端快照
+├── Example/                     示例类库与 demo.lua
+└── config.jsonc                 示例配置
+```
+
+开发校验：
+
+```bash
+dotnet build
+dotnet test
+```
 
 ## 注意事项
+
 - 生成的文档使用 `CS.` 前缀命名空间，与 xLua 保持一致
 - `CS.Namespace.Type` 代表 LuaCs 中 `LuaUserData.CreateStatic("Namespace.Type")` 返回的静态 userdata，因此实例通过 `CS.Namespace.Type.__new(...)` 创建
 - 实例成员用 `:` 调用，静态成员用 `.`；MoonSharp 在方法调用时跳过首个 `self`，两种写法在运行期都成立
-- 不再生成 `get_`/`set_` 访问器 stub，属性通过其 `@field` 读写
 - 泛型方法把类型实参作为前置参数，命名为 `generic0`、`generic1`…，与 MoonSharp 的 `GenericMethodMemberDescriptor` 一致
+- 只采集公共实例构造器，抽象类与无公共构造器的类型不生成 `__new`
 - Lua 关键字会自动转义（如 `and` 转为 `__and__`）
-- 除了关键泛型外，均会被映射为 `userdata`
-- 编译器生成的成员会被自动过滤
+- 无法映射为具体 Lua 类型的成员类型会降级为 `userdata`
+- 编译器生成的成员与类型会被自动过滤
 - 运算符重载的第一个参数类型必须与声明类相同
 - 不支持多维索引器
 - 输出固定使用 `LF` 换行，保证各平台生成结果一致
