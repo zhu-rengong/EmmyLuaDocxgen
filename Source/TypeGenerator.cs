@@ -302,7 +302,7 @@ internal sealed class TypeGenerator
         {
             IsMethodCallWithImplicitSelf = false,
             Parameters = GenerateParameters(overloadCtor, considerOpPrec: true),
-            ReturnTypes = [className]
+            ReturnTypes = [new LuaReturnType(className)]
         }));
 
         luaClass.Constructors.Add(luaCtor);
@@ -346,21 +346,21 @@ internal sealed class TypeGenerator
         return parameters;
     }
 
-    public List<string> GenerateReturnTypes(MethodInfo method, LuaTypePrecedence mainPrecedence = LuaTypePrecedence.Function)
+    public List<LuaReturnType> GenerateReturnTypes(MethodInfo method, LuaTypePrecedence mainPrecedence = LuaTypePrecedence.Function)
     {
-        List<string> outReturnTypes = method.GetParameters()
+        List<LuaReturnType> outReturnTypes = method.GetParameters()
             .Where(p => p.IsOut)
-            .Select(p => _docxgen.TypeMapper.MapToLuaType(p.ParameterType, LuaTypePrecedence.Atom))
+            .Select(p => new LuaReturnType(_docxgen.TypeMapper.MapToLuaType(p.ParameterType, LuaTypePrecedence.Atom), p.Name))
             .ToList();
 
         string mainReturnType = _docxgen.TypeMapper.MapToLuaType(method.ReturnType, mainPrecedence);
 
         if (outReturnTypes.Count == 0)
         {
-            return mainReturnType == TypeMapper.Void ? [] : [mainReturnType];
+            return mainReturnType == TypeMapper.Void ? [] : [new LuaReturnType(mainReturnType)];
         }
 
-        return [mainReturnType == TypeMapper.Void ? "nil" : mainReturnType, .. outReturnTypes];
+        return [new LuaReturnType(mainReturnType == TypeMapper.Void ? "nil" : mainReturnType), .. outReturnTypes];
     }
 
     /// <summary>

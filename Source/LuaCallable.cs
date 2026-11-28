@@ -2,24 +2,14 @@ using System.Text;
 
 namespace EmmyLuaDocxgen;
 
-/// <summary>
-/// Represents a generic parameter in a Lua function/method
-/// </summary>
 public sealed record LuaGenericParameter(string Name, string? Constraint);
 
-/// <summary>
-/// Represents a parameter in a Lua function/method
-/// </summary>
 public sealed record LuaParameter(string Name, string Type, bool IsOptional = false, bool IsVariadic = false);
 
-/// <summary>
-/// Base record for callable Lua constructs (methods, constructors)
-/// </summary>
+public sealed record LuaReturnType(string Type, string? Name = null);
+
 public abstract record LuaCallable : LuaNode
 {
-    /// <summary>
-    /// Generates parameter list string for Lua function declarations
-    /// </summary>
     public static string GenerateParameterList(IReadOnlyList<LuaParameter> parameters, bool forAnnotation = false)
     {
         return string.Join(", ", parameters.Select(p =>
@@ -37,9 +27,6 @@ public abstract record LuaCallable : LuaNode
         }));
     }
 
-    /// <summary>
-    /// Generates parameter annotations for Lua function declarations
-    /// </summary>
     public static string GenerateParamAnnotations(IReadOnlyList<LuaParameter> parameters)
     {
         StringBuilder lines = new();
@@ -68,9 +55,33 @@ public abstract record LuaCallable : LuaNode
         return lines.ToString();
     }
 
-    /// <summary>
-    /// Generates generic annotations for Lua function declarations
-    /// </summary>
+    public static string GenerateReturnAnnotations(IReadOnlyList<LuaReturnType> returnTypes)
+    {
+        StringBuilder lines = new();
+
+        for (int i = 0; i < returnTypes.Count; i++)
+        {
+            LuaReturnType returnType = returnTypes[i];
+            string annotation = returnType.Name is null
+                ? $"---@return {returnType.Type}"
+                : $"---@return {returnType.Type} # {returnType.Name}";
+
+            if (i == returnTypes.Count - 1)
+            {
+                lines.Append(annotation);
+            }
+            else
+            {
+                lines.AppendLine(annotation);
+            }
+        }
+
+        return lines.ToString();
+    }
+
+    public static string GenerateReturnTypeList(IReadOnlyList<LuaReturnType> returnTypes) =>
+        string.Join(", ", returnTypes.Select(t => t.Type));
+
     public static string GenerateGenericAnnotations(IReadOnlyList<LuaGenericParameter> genericParameters)
     {
         StringBuilder lines = new();

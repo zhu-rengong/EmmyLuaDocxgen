@@ -4,7 +4,7 @@ public sealed record LuaOverloadFunction : LuaNode
 {
     public bool IsMethodCallWithImplicitSelf { get; init; }
     public List<LuaParameter> Parameters { get; init; } = [];
-    public List<string> ReturnTypes { get; init; } = [];
+    public List<LuaReturnType> ReturnTypes { get; init; } = [];
 
     public override string Generate()
     {
@@ -12,8 +12,8 @@ public sealed record LuaOverloadFunction : LuaNode
         var returnStr = ReturnTypes switch
         {
             [] => string.Empty,
-            ["self"] => ": self",
-            _ => $": {string.Join(", ", ReturnTypes)}"
+            [{ Type: "self" }] => ": self",
+            _ => $": {LuaCallable.GenerateReturnTypeList(ReturnTypes)}"
         };
 
         return $"---@overload fun({paramsStr}){returnStr}";

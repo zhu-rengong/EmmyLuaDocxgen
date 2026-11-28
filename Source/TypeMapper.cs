@@ -143,7 +143,7 @@ internal sealed class TypeMapper
         {
             var invokeMethod = type.GetMethod("Invoke");
             List<LuaParameter> parameters = [];
-            List<string> returnTypes = [];
+            List<LuaReturnType> returnTypes = [];
 
             if (invokeMethod != null)
             {
@@ -152,7 +152,7 @@ internal sealed class TypeMapper
             }
 
             var paramStr = LuaCallable.GenerateParameterList(parameters, forAnnotation: true);
-            var returnStr = returnTypes.Count > 0 ? $": {string.Join(", ", returnTypes)}" : "";
+            var returnStr = returnTypes.Count > 0 ? $": {LuaCallable.GenerateReturnTypeList(returnTypes)}" : "";
             return new($"fun({paramStr}){returnStr}", LuaTypePrecedence.Function);
         }
 

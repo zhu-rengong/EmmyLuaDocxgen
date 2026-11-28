@@ -30,9 +30,9 @@ public sealed record LuaGenericMethod : LuaMethod
             lines.AppendLine(paramAnnotations);
         }
 
-        foreach (var returnType in ReturnTypes)
+        if (GenerateReturnAnnotations(ReturnTypes) is string { Length: > 0 } returnAnnotations)
         {
-            lines.AppendLine($"---@return {returnType}");
+            lines.AppendLine(returnAnnotations);
         }
 
         var paramsStr = GenerateParameterList(Parameters, forAnnotation: false);

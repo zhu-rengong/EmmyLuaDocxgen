@@ -11,7 +11,7 @@ public record LuaMethod : LuaCallable
     public LuaAccessModifier AccessModifier { get; init; } = LuaAccessModifier.Unknown;
     public List<LuaParameter> Parameters { get; init; } = [];
     public List<LuaOverloadFunction> Overloads { get; init; } = [];
-    public List<string> ReturnTypes { get; init; } = [];
+    public List<LuaReturnType> ReturnTypes { get; init; } = [];
 
     public override string Generate()
     {
@@ -37,9 +37,9 @@ public record LuaMethod : LuaCallable
             lines.AppendLine(paramAnnotations);
         }
 
-        foreach (var returnType in ReturnTypes)
+        if (GenerateReturnAnnotations(ReturnTypes) is string { Length: > 0 } returnAnnotations)
         {
-            lines.AppendLine($"---@return {returnType}");
+            lines.AppendLine(returnAnnotations);
         }
 
         var paramsStr = GenerateParameterList(Parameters, forAnnotation: false);
