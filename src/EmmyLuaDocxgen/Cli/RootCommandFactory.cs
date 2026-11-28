@@ -110,6 +110,7 @@ internal static class RootCommandFactory
             options.IncludeScopes = false;
             options.ColorBehavior = LoggerColorBehavior.Enabled;
         });
+        builder.Services.Configure<ConsoleLoggerOptions>(options => options.LogToStandardErrorThreshold = LogLevel.Error);
 
         builder.Services.AddGeneratorServices(builder.Configuration, outputDirectory);
 

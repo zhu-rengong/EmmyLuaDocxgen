@@ -2,6 +2,7 @@ using EmmyLuaDocxgen.Configuration;
 using EmmyLuaDocxgen.Generation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace EmmyLuaDocxgen.Hosting;
 
@@ -15,6 +16,8 @@ internal static class ServiceCollectionExtensions
         services.AddOptions<GeneratorOptions>()
             .Bind(configuration)
             .ValidateDataAnnotations();
+
+        services.AddSingleton<IValidateOptions<GeneratorOptions>, GeneratorOptionsValidator>();
 
         if (!string.IsNullOrWhiteSpace(outputDirectory))
         {
