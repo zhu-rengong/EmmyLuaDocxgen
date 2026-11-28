@@ -53,7 +53,7 @@ public static class Program
 Usage:
   EmmyLuaDocxgen <config-file>
 
-Config file format (JSON):
+Config file format (JSONC - // comments and trailing commas are allowed):
 {
   ""assemblies"": [
     {
@@ -64,9 +64,11 @@ Config file format (JSON):
   ""outputDir"": ""output""
 }
 
+Relative paths are resolved against the current working directory.
+
 Examples:
-  EmmyLuaDocxgen config.json
-  EmmyLuaDocxgen ./config.json
+  EmmyLuaDocxgen config.jsonc
+  EmmyLuaDocxgen ./config.jsonc
 
 Type filters:
   ""*""           - Generate all types

@@ -1,0 +1,23 @@
+{
+  // 要为其生成 EmmyLua 注解的程序集列表。
+  // path 支持相对路径与绝对路径；相对路径以「运行生成器时的当前工作目录」为基准，
+  // 因此请在仓库根目录执行生成器。
+  "assemblies": [
+    {
+      // 示例工程构建产物，请先执行：dotnet build Example/Example.csproj
+      // 若使用 Release 配置构建，请将路径改为 Example/bin/Release/net8.0/Example.dll
+      "path": "Example/bin/Debug/net8.0/Example.dll",
+
+      // 类型过滤：支持 "*"、"Namespace.*" 通配符、完整类型名，以及用 "+" 表示的嵌套类型。
+      // 通配符会匹配所有符合条件的类型，新增示例类型时无需再改配置。
+      "types": [
+        "Example.*",
+        // "Example.Core.IEntity",          // 完整类型名示例
+        // "Example.Core.Entity+Metadata",  // 嵌套类型示例
+      ],
+    },
+  ],
+
+  // 输出目录，基准同样是当前工作目录；仓库根的 output/ 已被 .gitignore 忽略。
+  "outputDir": "output",
+}

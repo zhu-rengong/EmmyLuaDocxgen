@@ -32,10 +32,11 @@
 
 ### 1. 创建配置文件
 
-创建 JSON 配置文件（参考 `config.json`）：
+创建 JSONC 配置文件（参考 `config.jsonc`），支持注释与尾逗号：
 
-```json
+```jsonc
 {
+  // 要加载的程序集
   "assemblies": [
     {
       "path": "path/to/assembly.dll",
@@ -53,19 +54,36 @@
 #### 配置说明
 
 - `assemblies` - 要加载的程序集列表
-  - `path` - DLL 文件路径（支持相对或绝对路径）
+  - `path` - DLL 文件路径（支持相对或绝对路径；相对路径以当前工作目录为基准）
   - `types` - 要生成文档的类型列表（不支持泛型）
     - `"NS1.NS2.ClassName"` - 指定完整类型名
     - `"NS1.NS2.ClassName+NestedClass"` - 嵌套类型
+    - `"NS1.NS2.*"` - 命名空间下的全部类型
 - `outputDir` - 输出目录（默认为 "output"）
 
 ### 2. 运行生成器
 
 ```bash
-dotnet run -- config.json
+dotnet run -- config.jsonc
 ```
 
-### 3. 生成示例
+### 3. 试用内置示例
+
+仓库在 `Example/` 下提供了示例类库，并附带可直接使用的 `config.jsonc`：
+
+```bash
+# 1) 构建示例类库
+dotnet build Example/Example.csproj
+
+# 2) 生成注解（在仓库根目录执行）
+dotnet run --project EmmyLuaDocxgen.csproj -- config.jsonc
+```
+
+生成结果位于 `output/Example/Example/Core.lua`、`output/Example/Example/Battle.lua` 与 `output/global.lua`。用支持 LuaLS 的编辑器打开 `Example/demo.lua` 即可查看补全与悬停提示；`.luarc.json` 关闭了 gitignore 过滤，使被忽略的 `output/` 目录仍能被索引。
+
+示例覆盖枚举、类/接口/继承、嵌套类型、静态类、结构体、字段、属性、索引器、重载、泛型方法、可选与可变参数、构造器、运算符、委托、Nullable、数组、泛型集合、访问修饰符、异步方法与 Lua 关键字转义。
+
+### 4. 生成示例
 - [潜渊症Lua注解](https://github.com/zhu-rengong/Barotrauma-Lua-Annotations)
 
 ## 依赖项

@@ -163,6 +163,12 @@ internal sealed class TypeMapper
             return new($"{MapToLuaType(underlyingType, considerOpPrec: true)}|nil", true);
         }
 
+        // Handle primitives and other Lua-compatible types before falling back to CLR qualified names
+        if (_luaCompatibleTypes.TryGetValue(type, out string? compatibleTypeName))
+        {
+            return new(compatibleTypeName, false);
+        }
+
         string qualifiedName = GetQualifiedTypeName(type);
         if (qualifiedName != "userdata")
         {

@@ -1,0 +1,4 @@
+{
+  // output/ 被 .gitignore 忽略，关闭 gitignore 过滤后 LuaLS 才能索引生成的注解文件。
+  "workspace.useGitIgnore": false
+}

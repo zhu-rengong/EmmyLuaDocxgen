@@ -32,10 +32,11 @@ This tool loads C# assemblies and converts their types into [EmmyLua](https://em
 
 ### 1. Create a configuration file
 
-Create a JSON configuration file (refer to `config.json`):
+Create a JSONC configuration file (refer to `config.jsonc`). Comments and trailing commas are supported:
 
-```json
+```jsonc
 {
+  // Assemblies to load
   "assemblies": [
     {
       "path": "path/to/assembly.dll",
@@ -53,19 +54,36 @@ Create a JSON configuration file (refer to `config.json`):
 #### Configuration Explanation
 
 - `assemblies` - List of assemblies to load
-  - `path` - Path to the DLL file (supports relative or absolute paths)
+  - `path` - Path to the DLL file (supports relative or absolute paths; relative paths are resolved against the current working directory)
   - `types` - List of types to generate documentation for (generics are not supported)
     - `"NS1.NS2.ClassName"` - Specify the full type name
     - `"NS1.NS2.ClassName+NestedClass"` - Nested types
+    - `"NS1.NS2.*"` - All types in a namespace
 - `outputDir` - Output directory (defaults to "output")
 
 ### 2. Run the generator
 
 ```bash
-dotnet run -- config.json
+dotnet run -- config.jsonc
 ```
 
-### 3. Generated Example
+### 3. Try the bundled example
+
+The repository ships with a sample library under `Example/` and a ready-to-use `config.jsonc`:
+
+```bash
+# 1) Build the sample library
+dotnet build Example/Example.csproj
+
+# 2) Generate the annotations (run from the repository root)
+dotnet run --project EmmyLuaDocxgen.csproj -- config.jsonc
+```
+
+The generated files are written to `output/Example/Example/Core.lua`, `output/Example/Example/Battle.lua` and `output/global.lua`. Open `Example/demo.lua` in an editor with LuaLS to see completions and hover hints; `.luarc.json` disables gitignore filtering so the ignored `output/` directory is still indexed.
+
+The sample covers enums, classes/interfaces/inheritance, nested types, static classes, structs, fields, properties, indexers, overloads, generic methods, optional and variadic parameters, constructors, operators, delegates, nullable types, arrays, generic collections, access modifiers, async methods and Lua keyword escaping.
+
+### 4. Generated Example
 - [Barotrauma Lua Annotations](https://github.com/zhu-rengong/Barotrauma-Lua-Annotations)
 
 ## Dependencies
