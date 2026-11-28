@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using EmmyLuaDocxgen.Generation;
-using EmmyLuaDocxgen.Logging;
 using EmmyLuaDocxgen.Lua;
+using Microsoft.Extensions.Logging;
 
 namespace EmmyLuaDocxgen.Output;
 
@@ -10,9 +10,9 @@ internal sealed class LuaFileWriter
 {
     private readonly ConcurrentBag<string> _generatedFiles = new();
     private readonly List<Type> _clrTypes = new(1024);
-    private readonly ILogger _logger;
+    private readonly ILogger<LuaFileWriter> _logger;
 
-    public LuaFileWriter(ILogger logger)
+    public LuaFileWriter(ILogger<LuaFileWriter> logger)
     {
         _logger = logger;
     }
@@ -21,7 +21,8 @@ internal sealed class LuaFileWriter
         string assemblyName,
         List<Type> types,
         string outputDir,
-        TypeGenerator typeGenerator)
+        TypeGenerator typeGenerator,
+        CancellationToken cancellationToken = default)
     {
         var typesByNamespace = types.GroupBy(type => type.Namespace ?? string.Empty);
 
@@ -33,7 +34,7 @@ internal sealed class LuaFileWriter
             var typeList = group.ToList();
             _clrTypes.AddRange(typeList);
 
-            writeTasks.Add(WriteLuaFileAsync(assemblyName, namespaceName, typeList, outputDir, typeGenerator));
+            writeTasks.Add(WriteLuaFileAsync(assemblyName, namespaceName, typeList, outputDir, typeGenerator, cancellationToken));
         }
 
         await Task.WhenAll(writeTasks);
@@ -44,7 +45,8 @@ internal sealed class LuaFileWriter
         string namespaceName,
         List<Type> types,
         string outputDir,
-        TypeGenerator typeGenerator)
+        TypeGenerator typeGenerator,
+        CancellationToken cancellationToken)
     {
         var luaFile = new LuaFile
         {
@@ -65,12 +67,12 @@ internal sealed class LuaFileWriter
             Directory.CreateDirectory(outputDirectory);
         }
 
-        _logger.LogInfo($"Generating: {outputPath}");
-        await File.WriteAllTextAsync(outputPath, luaFile.Generate());
+        _logger.LogInformation("Generating: {OutputPath}", outputPath);
+        await File.WriteAllTextAsync(outputPath, luaFile.Generate(), cancellationToken);
         _generatedFiles.Add(outputPath);
     }
 
-    public async Task WriteLuaGlobalAsync(string outputDir)
+    public async Task WriteLuaGlobalAsync(string outputDir, CancellationToken cancellationToken = default)
     {
         var luaGlobal = new LuaGlobal
         {
@@ -85,8 +87,8 @@ internal sealed class LuaFileWriter
             Directory.CreateDirectory(outputDirectory);
         }
 
-        _logger.LogInfo($"Generating: {outputPath}");
-        await File.WriteAllTextAsync(outputPath, luaGlobal.Generate());
+        _logger.LogInformation("Generating: {OutputPath}", outputPath);
+        await File.WriteAllTextAsync(outputPath, luaGlobal.Generate(), cancellationToken);
         _generatedFiles.Add(outputPath);
     }
 

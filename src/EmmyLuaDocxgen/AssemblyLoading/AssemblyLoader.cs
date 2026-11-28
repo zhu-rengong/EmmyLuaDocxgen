@@ -3,16 +3,16 @@ using System.Reflection;
 using EmmyLuaDocxgen.Configuration;
 using EmmyLuaDocxgen.Extensions;
 using EmmyLuaDocxgen.Generation;
-using EmmyLuaDocxgen.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace EmmyLuaDocxgen.AssemblyLoading;
 
 internal sealed class AssemblyLoader
 {
-    private readonly ILogger _logger;
+    private readonly ILogger<AssemblyLoader> _logger;
     private readonly TypeMapper _typeMapper;
 
-    public AssemblyLoader(ILogger logger, TypeMapper typeMapper)
+    public AssemblyLoader(ILogger<AssemblyLoader> logger, TypeMapper typeMapper)
     {
         _logger = logger;
         _typeMapper = typeMapper;
@@ -21,12 +21,11 @@ internal sealed class AssemblyLoader
     public AssemblyLoadResult LoadAssembly(AssemblyOptions config)
     {
         var assemblyPath = Path.GetFullPath(config.Path);
-        Console.WriteLine();
-        _logger.LogInfo($"Loading assembly: {assemblyPath}");
+        _logger.LogInformation("Loading assembly: {AssemblyPath}", assemblyPath);
 
         if (!File.Exists(assemblyPath))
         {
-            _logger.LogWarning($"Assembly file not found: {assemblyPath}");
+            _logger.LogWarning("Assembly file not found: {AssemblyPath}", assemblyPath);
             return AssemblyLoadResult.NotFound;
         }
 
@@ -37,7 +36,7 @@ internal sealed class AssemblyLoader
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Loading assembly: {ex.Message}");
+            _logger.LogError(ex, "Loading assembly failed: {Message}", ex.Message);
             LogLoaderExceptions(ex);
             return AssemblyLoadResult.Failed;
         }
@@ -50,14 +49,14 @@ internal sealed class AssemblyLoader
         try
         {
             var types = CollectTypes(assembly, config.Types);
-            _logger.LogInfo($"Found {types.Count} types to generate");
+            _logger.LogInformation("Found {TypeCount} types to generate", types.Count);
 
             var assemblyName = assembly.GetName();
             return new AssemblyLoadResult.Success(assembly, types, assemblyName.Name ?? assemblyName.FullName);
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Collecting types: {ex.Message}");
+            _logger.LogError(ex, "Collecting types failed: {Message}", ex.Message);
             return AssemblyLoadResult.Failed;
         }
     }
@@ -68,14 +67,15 @@ internal sealed class AssemblyLoader
 
         var duplicates = typeFilters.GroupBy(filter => filter)
                      .Where(group => group.Count() > 1)
-                     .Select(group => group.Key);
+                     .Select(group => group.Key)
+                     .ToList();
 
-        if (duplicates.Any())
+        if (duplicates.Count > 0)
         {
             _logger.LogWarning("Detected duplicate type filters:");
             foreach (string filter in duplicates)
             {
-                _logger.LogWarning($"\"{filter}\"".Tab(4));
+                _logger.LogWarning("{Filter}", filter.Tab(4));
             }
 
             typeFilters = filterUnused.ToList();
@@ -111,12 +111,12 @@ internal sealed class AssemblyLoader
 
         var result = types.ToList();
 
-        if (filterUnused.Any())
+        if (filterUnused.Count > 0)
         {
             _logger.LogWarning("Unused type filter:");
             foreach (string filter in filterUnused)
             {
-                _logger.LogWarning(filter.Tab(4));
+                _logger.LogWarning("{Filter}", filter.Tab(4));
             }
         }
 
@@ -130,7 +130,7 @@ internal sealed class AssemblyLoader
             _logger.LogError("Loader exceptions:");
             foreach (var loaderException in exception.LoaderExceptions)
             {
-                _logger.LogError(loaderException?.Message ?? "Unknown error");
+                _logger.LogError("{Message}", loaderException?.Message ?? "Unknown error");
             }
         }
     }

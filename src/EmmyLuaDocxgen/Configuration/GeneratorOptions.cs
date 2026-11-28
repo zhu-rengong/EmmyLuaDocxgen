@@ -1,15 +1,23 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace EmmyLuaDocxgen.Configuration;
 
-public sealed record GeneratorOptions
+public sealed class GeneratorOptions
 {
-    public required List<AssemblyOptions> Assemblies { get; init; } = [];
+    [Required]
+    [MinLength(1)]
+    public List<AssemblyOptions> Assemblies { get; set; } = [];
 
-    public string OutputDir { get; init; } = "output";
+    [Required]
+    public string OutputDir { get; set; } = "output";
 }
 
-public sealed record AssemblyOptions
+public sealed class AssemblyOptions
 {
-    public required string Path { get; init; } = string.Empty;
+    [Required]
+    public string Path { get; set; } = string.Empty;
 
-    public required List<string> Types { get; init; } = [];
+    [Required]
+    [MinLength(1)]
+    public List<string> Types { get; set; } = [];
 }
