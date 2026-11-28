@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>EmmyLuaDocxgen</AssemblyName>
+    <RootNamespace>EmmyLuaDocxgen</RootNamespace>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0</AssemblyVersion>
+    <FileVersion>2.0.0</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EmmyLuaDocxgen.Tests" />
+  </ItemGroup>
+
+</Project>

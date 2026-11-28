@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EmmyLuaDocxgen\EmmyLuaDocxgen.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <None Update="Snapshots\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CopyExampleFixture" AfterTargets="Build">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\Example\Example.csproj" Targets="Build;GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="ExampleFixtureTargetPath" />
+    </MSBuild>
+    <Copy SourceFiles="@(ExampleFixtureTargetPath)" DestinationFolder="$(OutDir)fixtures" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
