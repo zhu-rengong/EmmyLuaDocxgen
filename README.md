@@ -24,8 +24,7 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 | CLR member | Generated shape |
 | --- | --- |
 | Constructor | `function CS.Ns.Type.__new(...) end`, extra signatures via `@overload` |
-| Instance method | `function CS.Ns.Type:Method(...) end` (implicit self) |
-| Static method | `function CS.Ns.Type.Method(...) end` |
+| Method (instance or static) | `function CS.Ns.Type.Method(...) end` |
 | Property / field | `---@field [visibility] Name type` |
 | Indexer | `---@field [keyType] valueType` |
 
@@ -157,7 +156,7 @@ dotnet test
 
 - Generated documentation uses the `CS.` prefix for namespaces, consistent with xLua
 - `CS.Namespace.Type` stands for the static userdata that LuaCs returns from `LuaUserData.CreateStatic("Namespace.Type")`, so instances are created with `CS.Namespace.Type.__new(...)`
-- Instance members are called with `:`, static members with `.`; MoonSharp accepts both forms because it skips the leading `self` on method calls
+- All members are called with `.`, which is how LuaCs's own Lua code calls C# userdata; MoonSharp also accepts `:` at runtime because it skips the leading `self`, but the annotations declare the `.` form, so a `:` call is reported by LuaLS as an extra argument
 - Generic methods take their type arguments as leading parameters named `generic0`, `generic1`, ... just like MoonSharp's `GenericMethodMemberDescriptor`
 - Only public instance constructors are emitted, so abstract types and types without a public constructor get no `__new`
 - Lua keywords are automatically escaped (e.g., `and` becomes `__and__`)

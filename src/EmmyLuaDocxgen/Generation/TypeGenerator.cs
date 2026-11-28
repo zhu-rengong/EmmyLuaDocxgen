@@ -273,7 +273,6 @@ internal sealed class TypeGenerator
             {
                 ClassName = className,
                 Name = methodGroup.Key.Name,
-                IsStatic = methodGroup.Key.IsStatic,
                 IsAsync = methodGroup.Key.IsAsync,
                 IsNodiscard = !TypeHelper.IsVoid(primaryMethod.ReturnType),
                 IsDeprecated = TypeHelper.IsObsolete(primaryMethod),
@@ -310,7 +309,6 @@ internal sealed class TypeGenerator
             {
                 ClassName = className,
                 Name = TypeHelper.GetSimpleMemberName(method),
-                IsStatic = method.IsStatic,
                 IsAsync = TypeHelper.IsAsyncMethod(method),
                 IsNodiscard = !TypeHelper.IsVoid(method.ReturnType),
                 IsDeprecated = TypeHelper.IsObsolete(method),
@@ -340,7 +338,6 @@ internal sealed class TypeGenerator
         {
             ClassName = className,
             Name = "__new",
-            IsStatic = true,
             IsDeprecated = TypeHelper.IsObsolete(primaryConstructor),
             AccessModifier = primaryConstructor.AccessModifierMappingToLua(),
             Parameters = SignatureBuilder.GenerateParameters(primaryConstructor, _typeMapper),

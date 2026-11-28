@@ -17,27 +17,27 @@ CS.Example.Core.Entity = {}
 ---@nodiscard
 ---@param amount integer
 ---@return integer
-function CS.Example.Core.Entity:TakeDamage(amount) end
+function CS.Example.Core.Entity.TakeDamage(amount) end
 
 ---@param amount integer
-function CS.Example.Core.Entity:Heal(amount) end
+function CS.Example.Core.Entity.Heal(amount) end
 
 ---@protected
-function CS.Example.Core.Entity:ResetHealth() end
+function CS.Example.Core.Entity.ResetHealth() end
 
 ---@param __in__ string
 ---@param __end__ string
-function CS.Example.Core.Entity:SetTag(__in__, __end__) end
+function CS.Example.Core.Entity.SetTag(__in__, __end__) end
 
 ---@nodiscard
 ---@param filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
 ---@return boolean
-function CS.Example.Core.Entity:Matches(filter) end
+function CS.Example.Core.Entity.Matches(filter) end
 
 ---@deprecated
 ---@param __in__ string
 ---@param __end__ string
-function CS.Example.Core.Entity:SetLabel(__in__, __end__) end
+function CS.Example.Core.Entity.SetLabel(__in__, __end__) end
 
 ---@nodiscard
 ---@generic T : Example.Core.Entity
@@ -86,7 +86,7 @@ CS.Example.Core.IEntity = {}
 ---@nodiscard
 ---@param amount integer
 ---@return integer
-function CS.Example.Core.IEntity:TakeDamage(amount) end
+function CS.Example.Core.IEntity.TakeDamage(amount) end
 
 ---@class Example.Core.Vector2Int
 ---@field Length integer

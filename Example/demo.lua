@@ -6,7 +6,7 @@
 ---
 --- 生成物遵循 MoonSharp/LuaCs 的运行期形态：
 ---   * 构造器是静态成员 __new
----   * 实例成员用 `:` 调用（隐式 self），静态成员挂在类型表上
+---   * 成员一律用 `.` 调用，与 LuaCs 自身 Lua 代码一致（MoonSharp 也接受 `:`）
 ---   * 属性、索引器是字段形态，委托是函数类型
 
 local Core = CS.Example.Core
@@ -35,29 +35,29 @@ local traits = hero.Traits --[[@as { [integer]: string }]]
 traits[1] = "Brave"
 
 -- 方法重载：---@overload 会提示三种签名
-hero:Attack(slime)
-hero:Attack(slime, 2.0)
-hero:Attack(slime, 2.0, Battle.DamageType.Chaos)
+hero.Attack(slime)
+hero.Attack(slime, 2.0)
+hero.Attack(slime, 2.0, Battle.DamageType.Chaos)
 
 -- 可选参数与可变参数
-local damage = hero:CalculateDamage(10)
-hero:ApplyDamage(1, 2, 3)
+local damage = hero.CalculateDamage(10)
+hero.ApplyDamage(1, 2, 3)
 
 -- 关键字参数转义：C# 的 in/end 被生成为 __in__ / __end__
-hero:SetTag("red", "elite")
+hero.SetTag("red", "elite")
 
 -- 委托别名：---@alias Example.Battle.BattleEventHandler fun(sender, type, amount)
 hero.OnHit = function(sender, damageType, amount)
     print(sender.Name .. " 受到 " .. amount .. " 点 " .. tostring(damageType) .. " 伤害")
 end
-hero:RaiseHit(element, damage)
+hero.RaiseHit(element, damage)
 
 -- 异步方法：---@async，返回 Task<int> 映射为 userdata
-local pending = hero:LoadAsync("data/hero.json")
+local pending = hero.LoadAsync("data/hero.json")
 print(pending)
 
 -- 索引器：---@field [integer] 与 ---@field [string]
-field:Add(hero)
+field.Add(hero)
 
 local first = field[1]
 local byName = field["Hero"]
@@ -97,5 +97,5 @@ print(created.Name)
 local function eliteFilter(entity, minLevel)
     return entity.IsAlive and math.max(entity.Health, minLevel) > 0
 end
-hero:Matches(eliteFilter)
-field:Find(eliteFilter)
+hero.Matches(eliteFilter)
+field.Find(eliteFilter)

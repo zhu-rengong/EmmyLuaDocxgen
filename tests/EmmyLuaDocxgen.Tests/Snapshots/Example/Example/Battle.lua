@@ -20,42 +20,42 @@ CS.Example.Battle.BattleEntity = {}
 ---@nodiscard
 ---@param amount integer
 ---@return integer
-function CS.Example.Battle.BattleEntity:TakeDamage(amount) end
+function CS.Example.Battle.BattleEntity.TakeDamage(amount) end
 
 ---@nodiscard
 ---@overload fun(target: Example.Battle.BattleEntity, critMultiplier: number): integer
 ---@overload fun(target: Example.Battle.BattleEntity, critMultiplier: number, type: Example.Battle.DamageType): integer
 ---@param target Example.Battle.BattleEntity
 ---@return integer
-function CS.Example.Battle.BattleEntity:Attack(target) end
+function CS.Example.Battle.BattleEntity.Attack(target) end
 
 ---@nodiscard
 ---@param baseDamage integer
 ---@param critMultiplier? number
 ---@param type? Example.Battle.DamageType
 ---@return integer
-function CS.Example.Battle.BattleEntity:CalculateDamage(baseDamage, critMultiplier, type) end
+function CS.Example.Battle.BattleEntity.CalculateDamage(baseDamage, critMultiplier, type) end
 
 ---@param ... integer
-function CS.Example.Battle.BattleEntity:ApplyDamage(...) end
+function CS.Example.Battle.BattleEntity.ApplyDamage(...) end
 
 ---@param amount integer
-function CS.Example.Battle.BattleEntity:AddShield(amount) end
+function CS.Example.Battle.BattleEntity.AddShield(amount) end
 
 ---@nodiscard
 ---@async
 ---@param path string
 ---@return userdata
-function CS.Example.Battle.BattleEntity:LoadAsync(path) end
+function CS.Example.Battle.BattleEntity.LoadAsync(path) end
 
 ---@nodiscard
 ---@param filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
 ---@return boolean
-function CS.Example.Battle.BattleEntity:Matches(filter) end
+function CS.Example.Battle.BattleEntity.Matches(filter) end
 
 ---@param type Example.Battle.DamageType
 ---@param amount integer
-function CS.Example.Battle.BattleEntity:RaiseHit(type, amount) end
+function CS.Example.Battle.BattleEntity.RaiseHit(type, amount) end
 
 ---@overload fun(id: integer, name: string): Example.Battle.BattleEntity
 ---@return Example.Battle.BattleEntity
@@ -80,31 +80,31 @@ function CS.Example.Battle.BattleEntity.__new() end
 CS.Example.Battle.BattleField = {}
 
 ---@param entity Example.Battle.BattleEntity
-function CS.Example.Battle.BattleField:Add(entity) end
+function CS.Example.Battle.BattleField.Add(entity) end
 
 ---@param handler fun(sender: Example.Battle.BattleEntity, type: Example.Battle.DamageType, amount: integer)
-function CS.Example.Battle.BattleField:Each(handler) end
+function CS.Example.Battle.BattleField.Each(handler) end
 
 ---@nodiscard
 ---@param filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
 ---@return Example.Battle.BattleEntity
-function CS.Example.Battle.BattleField:Find(filter) end
+function CS.Example.Battle.BattleField.Find(filter) end
 
 ---@nodiscard
 ---@param name string
 ---@return boolean
 ---@return Example.Battle.BattleEntity # entity
-function CS.Example.Battle.BattleField:TryTake(name) end
+function CS.Example.Battle.BattleField.TryTake(name) end
 
 ---@param value integer
 ---@return nil
 ---@return integer # quotient
 ---@return integer # remainder
-function CS.Example.Battle.BattleField:Divide(value) end
+function CS.Example.Battle.BattleField.Divide(value) end
 
-function CS.Example.Battle.BattleField:NextTurn() end
+function CS.Example.Battle.BattleField.NextTurn() end
 
-function CS.Example.Battle.BattleField:EndBattle() end
+function CS.Example.Battle.BattleField.EndBattle() end
 
 ---@overload fun(name: string, ...: Example.Battle.BattleEntity): Example.Battle.BattleField
 ---@return Example.Battle.BattleField

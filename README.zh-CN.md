@@ -24,8 +24,7 @@
 | CLR 成员 | 生成形态 |
 | --- | --- |
 | 构造器 | `function CS.Ns.Type.__new(...) end`，重载由 `@overload` 描述 |
-| 实例方法 | `function CS.Ns.Type:Method(...) end`（隐式 self） |
-| 静态方法 | `function CS.Ns.Type.Method(...) end` |
+| 方法（实例或静态） | `function CS.Ns.Type.Method(...) end` |
 | 属性 / 字段 | `---@field [可见性] Name type` |
 | 索引器 | `---@field [keyType] valueType` |
 
@@ -157,7 +156,7 @@ dotnet test
 
 - 生成的文档使用 `CS.` 前缀命名空间，与 xLua 保持一致
 - `CS.Namespace.Type` 代表 LuaCs 中 `LuaUserData.CreateStatic("Namespace.Type")` 返回的静态 userdata，因此实例通过 `CS.Namespace.Type.__new(...)` 创建
-- 实例成员用 `:` 调用，静态成员用 `.`；MoonSharp 在方法调用时跳过首个 `self`，两种写法在运行期都成立
+- 成员一律用 `.` 调用，这也是 LuaCs 自身 Lua 代码调用 C# userdata 的写法；MoonSharp 运行期也接受 `:`（会跳过首个 `self`），但注解按 `.` 声明，用 `:` 调用会被 LuaLS 判为多传一个实参
 - 泛型方法把类型实参作为前置参数，命名为 `generic0`、`generic1`…，与 MoonSharp 的 `GenericMethodMemberDescriptor` 一致
 - 只采集公共实例构造器，抽象类与无公共构造器的类型不生成 `__new`
 - Lua 关键字会自动转义（如 `and` 转为 `__and__`）

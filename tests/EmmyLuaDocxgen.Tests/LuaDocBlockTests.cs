@@ -27,7 +27,7 @@ public sealed class LuaDocBlockTests
     }
 
     [Fact]
-    public void EmitsInstanceMethodWithImplicitSelf()
+    public void EmitsInstanceMethodWithDotCall()
     {
         var method = new LuaMethod
         {
@@ -43,9 +43,35 @@ public sealed class LuaDocBlockTests
             "---@nodiscard",
             "---@param amount integer",
             "---@return integer",
-            "function CS.Example.Core.Entity:TakeDamage(amount) end");
+            "function CS.Example.Core.Entity.TakeDamage(amount) end");
 
         Assert.Equal(expected, method.Generate());
+    }
+
+    [Fact]
+    public void EmitsStaticAndInstanceMethodsWithTheSameShape()
+    {
+        var staticMethod = new LuaMethod
+        {
+            ClassName = "Example.Core.GameMath",
+            Name = "Clamp",
+            Parameters = [new LuaParameter("value", "integer")],
+            ReturnTypes = [new LuaReturnType("integer")]
+        };
+
+        var instanceMethod = new LuaMethod
+        {
+            ClassName = "Example.Core.Entity",
+            Name = "Heal",
+            Parameters = [new LuaParameter("amount", "integer")]
+        };
+
+        Assert.Equal(
+            string.Join('\n', "---@param value integer", "---@return integer", "function CS.Example.Core.GameMath.Clamp(value) end"),
+            staticMethod.Generate());
+        Assert.Equal(
+            string.Join('\n', "---@param amount integer", "function CS.Example.Core.Entity.Heal(amount) end"),
+            instanceMethod.Generate());
     }
 
     [Fact]
@@ -55,7 +81,6 @@ public sealed class LuaDocBlockTests
         {
             ClassName = "Example.Core.Entity",
             Name = "Create",
-            IsStatic = true,
             IsDeprecated = true,
             IsAsync = true,
             IsNodiscard = true,

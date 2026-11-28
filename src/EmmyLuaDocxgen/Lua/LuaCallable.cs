@@ -14,8 +14,6 @@ public abstract record LuaCallable : LuaNode
 
     public string Name { get; init; } = string.Empty;
 
-    public bool IsStatic { get; init; }
-
     public bool IsAsync { get; init; }
 
     public bool IsNodiscard { get; init; }
