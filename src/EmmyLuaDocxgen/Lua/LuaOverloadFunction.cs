@@ -2,13 +2,11 @@ namespace EmmyLuaDocxgen.Lua;
 
 public sealed record LuaOverloadFunction : LuaNode
 {
-    public bool IsMethodCallWithImplicitSelf { get; init; }
-
     public List<LuaParameter> Parameters { get; init; } = [];
 
     public List<LuaReturnType> ReturnTypes { get; init; } = [];
 
-    public override string Generate()
+    public string GenerateSignature()
     {
         var parameters = LuaCallable.GenerateParameterList(Parameters, forAnnotation: true);
         var returnList = ReturnTypes switch
@@ -18,6 +16,8 @@ public sealed record LuaOverloadFunction : LuaNode
             _ => $": {LuaCallable.GenerateReturnTypeList(ReturnTypes)}"
         };
 
-        return $"---@overload fun({parameters}){returnList}";
+        return $"fun({parameters}){returnList}";
     }
+
+    public override string Generate() => GenerateSignature();
 }

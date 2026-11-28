@@ -1,4 +1,4 @@
-using System.Text;
+using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
@@ -10,12 +10,12 @@ public sealed record LuaFile : LuaNode
 
     public override string Generate()
     {
-        StringBuilder lines = new();
-        lines.AppendLine("---@meta");
-        lines.AppendLine($"---Auto-generated from {AssemblyName}");
-        lines.AppendLine(Namespace.Generate());
+        var header = new LuaDocBlock()
+            .Add(LuaDocTag.Meta())
+            .Add(new LuaDocText($"Auto-generated from {AssemblyName}"))
+            .Add(new LuaDocText($"Namespace: {(string.IsNullOrEmpty(Namespace.Name) ? "-" : Namespace.Name)}"));
 
-        return lines.ToString();
+        return $"{header.Generate()}\n\n{Namespace.Generate()}\n";
     }
 }
 
@@ -25,13 +25,8 @@ public sealed record LuaGlobal : LuaNode
 
     public override string Generate()
     {
-        StringBuilder lines = new();
-
-        lines.AppendLine("---@meta");
-
         LuaNamespaceTree.ConstructNamespaceTree(Namespaces, out string luaTable);
-        lines.Append(luaTable);
 
-        return lines.ToString();
+        return new LuaDocBlock().Add(LuaDocTag.Meta()).Generate() + $"\n\n{luaTable}\n";
     }
 }

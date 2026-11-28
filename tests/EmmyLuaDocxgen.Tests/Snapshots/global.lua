@@ -1,4 +1,5 @@
 ---@meta
+
 CS = {
     Example = {
         Battle = {},

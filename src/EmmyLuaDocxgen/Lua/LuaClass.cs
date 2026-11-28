@@ -1,14 +1,18 @@
-using System.Text;
+using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
 public sealed record LuaClass : LuaType
 {
-    public string? BaseType { get; init; }
+    public IReadOnlyList<string> BaseTypes { get; init; } = [];
 
-    public List<LuaField> Fields { get; init; } = [];
+    public bool IsDeprecated { get; init; }
 
-    public List<LuaOperator> Operators { get; init; } = [];
+    public List<LuaDocTag> Fields { get; init; } = [];
+
+    public List<LuaDocTag> Indexers { get; init; } = [];
+
+    public List<LuaDocTag> Operators { get; init; } = [];
 
     public List<LuaMethod> Methods { get; init; } = [];
 
@@ -16,33 +20,26 @@ public sealed record LuaClass : LuaType
 
     public override string Generate()
     {
-        var lines = new StringBuilder();
+        var block = new LuaDocBlock();
 
-        lines.AppendLine($"---@class {Name}{(BaseType != null ? $": {BaseType}" : "")}");
-
-        foreach (var field in Fields)
+        if (IsDeprecated)
         {
-            lines.AppendLine(field.Generate());
+            block.Add(LuaDocTag.Deprecated());
         }
 
-        foreach (var luaOperator in Operators)
+        block.Add(LuaDocTag.Class(Name, BaseTypes));
+        block.AddRange(Fields);
+        block.AddRange(Indexers);
+        block.AddRange(Operators);
+
+        var members = new List<string>(Methods.Count + Constructors.Count + 1)
         {
-            lines.AppendLine(luaOperator.Generate());
-        }
+            $"{block.Generate()}\nCS.{Name} = {{}}"
+        };
 
-        lines.AppendLine($"CS.{Name} = {{}}");
-        lines.AppendLine();
+        members.AddRange(Methods.Select(method => method.Generate()));
+        members.AddRange(Constructors.Select(constructor => constructor.Generate()));
 
-        foreach (var method in Methods)
-        {
-            lines.AppendLine(method.Generate());
-        }
-
-        foreach (var constructor in Constructors)
-        {
-            lines.AppendLine(constructor.Generate());
-        }
-
-        return lines.ToString();
+        return string.Join("\n\n", members);
     }
 }

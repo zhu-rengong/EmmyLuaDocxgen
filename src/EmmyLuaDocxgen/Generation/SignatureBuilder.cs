@@ -5,6 +5,8 @@ namespace EmmyLuaDocxgen.Generation;
 
 internal static class SignatureBuilder
 {
+    private const string UserdataTypeName = "userdata";
+
     private static readonly HashSet<string> LuaKeywords = new(StringComparer.OrdinalIgnoreCase)
     {
         "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if",
@@ -21,13 +23,10 @@ internal static class SignatureBuilder
 
         if (prependGenericArgs)
         {
-            parameters.AddRange(
-                method.GetGenericArguments()
-                    .Select(genericArgument => new LuaParameter(
-                        Name: $"__genericMethodMaker_{genericArgument.Name}",
-                        Type: genericArgument.Name,
-                        IsOptional: false,
-                        IsVariadic: false)));
+            for (int i = 0; i < method.GetGenericArguments().Length; i++)
+            {
+                parameters.Add(new LuaParameter(Name: $"generic{i}", Type: UserdataTypeName));
+            }
         }
 
         parameters.AddRange(
@@ -84,23 +83,25 @@ internal static class SignatureBuilder
         }
 
         return method.GetGenericArguments()
-            .Select(genericArgument =>
-            {
-                Type[] constraints = genericArgument.GetGenericParameterConstraints();
-
-                string? constraint = null;
-                if (constraints.Length > 0)
-                {
-                    constraint = string.Join(", ", constraints.Select(typeMapper.GetQualifiedTypeName));
-                }
-                else if (genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.ReferenceTypeConstraint))
-                {
-                    constraint = typeMapper.GetQualifiedTypeName(typeof(object));
-                }
-
-                return new LuaGenericParameter(genericArgument.Name, constraint);
-            })
+            .Select(genericArgument => new LuaGenericParameter(
+                genericArgument.Name,
+                GenerateGenericConstraint(genericArgument, typeMapper)))
             .ToList();
+    }
+
+    private static string? GenerateGenericConstraint(Type genericArgument, TypeMapper typeMapper)
+    {
+        foreach (Type constraint in genericArgument.GetGenericParameterConstraints())
+        {
+            if (constraint.IsClass)
+            {
+                return typeMapper.GetQualifiedTypeName(constraint);
+            }
+        }
+
+        return genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.ReferenceTypeConstraint)
+            ? UserdataTypeName
+            : null;
     }
 
     private static string EscapeLuaKeyword(string name) => LuaKeywords.Contains(name) ? $"__{name}__" : name;

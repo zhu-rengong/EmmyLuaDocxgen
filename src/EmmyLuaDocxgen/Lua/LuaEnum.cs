@@ -1,5 +1,4 @@
-using System.Text;
-using EmmyLuaDocxgen.Extensions;
+using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
@@ -11,12 +10,15 @@ public sealed record LuaEnum : LuaType
 
     public override string Generate()
     {
-        var members = string.Join(",\n", Members.Select(member => $"{member.Name} = {member.Value}".Tab(4)));
-        StringBuilder lines = new();
-        lines.AppendLine($"---@enum {Name}");
-        lines.AppendLine($"CS.{Name} = {{");
-        lines.AppendLine(members);
-        lines.AppendLine("}");
-        return lines.ToString();
+        string doc = new LuaDocBlock().Add(LuaDocTag.Enum(Name)).Generate();
+
+        if (Members.Count == 0)
+        {
+            return $"{doc}\nCS.{Name} = {{}}";
+        }
+
+        var members = string.Join("\n", Members.Select(member => $"    {member.Name} = {member.Value},"));
+
+        return $"{doc}\nCS.{Name} = {{\n{members}\n}}";
     }
 }

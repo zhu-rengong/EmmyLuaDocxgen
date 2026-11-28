@@ -10,13 +10,13 @@ public sealed class LuaNamespaceTreeTests
         LuaNamespaceTree.ConstructNamespaceTree(["Example.Core", "Example.Battle"], out string luaTable);
 
         var expected = string.Join(
-            Environment.NewLine,
+            '\n',
             "CS = {",
             "    Example = {",
             "        Battle = {},",
             "        Core = {}",
             "    }",
-            "}") + Environment.NewLine;
+            "}");
 
         Assert.Equal(expected, luaTable);
     }
@@ -26,9 +26,7 @@ public sealed class LuaNamespaceTreeTests
     {
         LuaNamespaceTree.ConstructNamespaceTree([string.Empty], out string luaTable);
 
-        var expected = "CS = {}" + Environment.NewLine;
-
-        Assert.Equal(expected, luaTable);
+        Assert.Equal("CS = {}", luaTable);
     }
 
     [Fact]

@@ -52,6 +52,9 @@ public abstract class Entity : IEntity
 
     public bool Matches(EntityFilter filter) => filter(this);
 
+    [Obsolete("Use SetTag instead.")]
+    public void SetLabel(string @in, string end) => SetTag(@in, end);
+
     /// <summary>
     /// Generic method with a class constraint, emitted as <c>---@generic T : Example.Core.Entity</c>.
     /// </summary>

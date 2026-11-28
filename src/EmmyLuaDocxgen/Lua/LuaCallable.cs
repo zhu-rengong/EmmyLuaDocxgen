@@ -1,4 +1,4 @@
-using System.Text;
+using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
@@ -10,6 +10,28 @@ public sealed record LuaReturnType(string Type, string? Name = null);
 
 public abstract record LuaCallable : LuaNode
 {
+    public string ClassName { get; init; } = string.Empty;
+
+    public string Name { get; init; } = string.Empty;
+
+    public bool IsStatic { get; init; }
+
+    public bool IsAsync { get; init; }
+
+    public bool IsNodiscard { get; init; }
+
+    public bool IsDeprecated { get; init; }
+
+    public LuaAccessModifier AccessModifier { get; init; } = LuaAccessModifier.Unknown;
+
+    public List<LuaGenericParameter> GenericParameters { get; init; } = [];
+
+    public List<LuaParameter> Parameters { get; init; } = [];
+
+    public List<LuaReturnType> ReturnTypes { get; init; } = [];
+
+    public List<LuaOverloadFunction> Overloads { get; init; } = [];
+
     public static string GenerateParameterList(IReadOnlyList<LuaParameter> parameters, bool forAnnotation = false)
     {
         return string.Join(", ", parameters.Select(parameter =>
@@ -28,82 +50,45 @@ public abstract record LuaCallable : LuaNode
         }));
     }
 
-    public static string GenerateParamAnnotations(IReadOnlyList<LuaParameter> parameters)
-    {
-        StringBuilder lines = new();
-
-        for (int i = 0; i < parameters.Count; i++)
-        {
-            LuaParameter parameter = parameters[i];
-            string annotation = parameter.IsOptional
-                ? $"---@param {parameter.Name}? {parameter.Type}"
-                : (
-                    parameter.IsVariadic
-                        ? $"---@param ... {parameter.Type}"
-                        : $"---@param {parameter.Name} {parameter.Type}"
-                );
-
-            if (i == parameters.Count - 1)
-            {
-                lines.Append(annotation);
-            }
-            else
-            {
-                lines.AppendLine(annotation);
-            }
-        }
-
-        return lines.ToString();
-    }
-
-    public static string GenerateReturnAnnotations(IReadOnlyList<LuaReturnType> returnTypes)
-    {
-        StringBuilder lines = new();
-
-        for (int i = 0; i < returnTypes.Count; i++)
-        {
-            LuaReturnType returnType = returnTypes[i];
-            string annotation = returnType.Name is null
-                ? $"---@return {returnType.Type}"
-                : $"---@return {returnType.Type} # {returnType.Name}";
-
-            if (i == returnTypes.Count - 1)
-            {
-                lines.Append(annotation);
-            }
-            else
-            {
-                lines.AppendLine(annotation);
-            }
-        }
-
-        return lines.ToString();
-    }
-
     public static string GenerateReturnTypeList(IReadOnlyList<LuaReturnType> returnTypes) =>
         string.Join(", ", returnTypes.Select(returnType => returnType.Type));
 
-    public static string GenerateGenericAnnotations(IReadOnlyList<LuaGenericParameter> genericParameters)
+    protected LuaDocBlock GenerateDocBlock()
     {
-        StringBuilder lines = new();
+        var block = new LuaDocBlock();
 
-        for (int i = 0; i < genericParameters.Count; i++)
+        if (AccessModifier.IsAnnotationRequired())
         {
-            LuaGenericParameter parameter = genericParameters[i];
-            string annotation = parameter.Constraint is not null
-                ? $"---@generic {parameter.Name} : {parameter.Constraint}"
-                : $"---@generic {parameter.Name}";
-
-            if (i == genericParameters.Count - 1)
-            {
-                lines.Append(annotation);
-            }
-            else
-            {
-                lines.AppendLine(annotation);
-            }
+            block.Add(LuaDocTag.Visibility(AccessModifier));
         }
 
-        return lines.ToString();
+        if (IsDeprecated)
+        {
+            block.Add(LuaDocTag.Deprecated());
+        }
+
+        if (IsNodiscard)
+        {
+            block.Add(LuaDocTag.Nodiscard());
+        }
+
+        if (IsAsync)
+        {
+            block.Add(LuaDocTag.Async());
+        }
+
+        block.AddRange(GenericParameters.Select(LuaDocTag.Generic));
+        block.AddRange(Overloads.Select(overload => LuaDocTag.Overload(overload.GenerateSignature())));
+        block.AddRange(Parameters.Select(LuaDocTag.Param));
+        block.AddRange(ReturnTypes.Select(LuaDocTag.Return));
+
+        return block;
+    }
+
+    protected string Compose(string declaration)
+    {
+        string doc = GenerateDocBlock().Generate();
+
+        return doc.Length == 0 ? declaration : $"{doc}\n{declaration}";
     }
 }

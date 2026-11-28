@@ -53,23 +53,29 @@ public sealed class LuaNamespaceTree
 
     private static string GenerateLuaTable(LuaNamespaceTree tree, bool trail, int deep)
     {
-        StringBuilder lines = new();
         int indent = deep * 4;
+        var builder = new StringBuilder();
 
-        lines.Append($"{tree.Name} = {{".Tab(indent));
+        builder.Append($"{tree.Name} = {{".Tab(indent));
 
-        if (tree.Children.Count > 0)
+        if (tree.Children.Count == 0)
         {
-            lines.AppendLine();
-            int count = 0;
-            foreach (var child in tree.Children.Values)
-            {
-                lines.Append(GenerateLuaTable(child, trail: ++count == tree.Children.Count, deep + 1));
-            }
+            builder.Append(trail ? "}" : "},");
+
+            return builder.ToString();
         }
 
-        lines.AppendLine($"}}{(trail ? string.Empty : ",")}".Tab(tree.Children.Count > 0 ? indent : 0));
+        builder.Append('\n');
 
-        return lines.ToString();
+        int count = 0;
+        foreach (var child in tree.Children.Values)
+        {
+            builder.Append(GenerateLuaTable(child, trail: ++count == tree.Children.Count, deep + 1));
+            builder.Append('\n');
+        }
+
+        builder.Append($"}}{(trail ? string.Empty : ",")}".Tab(indent));
+
+        return builder.ToString();
     }
 }

@@ -9,6 +9,8 @@ internal static class TypeHelper
     private const string CompilerGeneratedAttributeName = "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
     private const string AsyncStateMachineAttributeName = "System.Runtime.CompilerServices.AsyncStateMachineAttribute";
     private const string ParamArrayAttributeName = "System.ParamArrayAttribute";
+    private const string ObsoleteAttributeName = "System.ObsoleteAttribute";
+    private const string VoidTypeName = "System.Void";
     private const string TaskTypeName = "System.Threading.Tasks.Task";
     private const string DelegateTypeName = "System.Delegate";
     private const string NullableTypeName = "System.Nullable`1";
@@ -51,6 +53,10 @@ internal static class TypeHelper
         type != null && (HasCustomAttribute(type, CompilerGeneratedAttributeName) || IsCompilerGenerated(type.DeclaringType));
 
     public static bool IsParamArray(ParameterInfo parameter) => HasCustomAttribute(parameter, ParamArrayAttributeName);
+
+    public static bool IsObsolete(MemberInfo member) => HasCustomAttribute(member, ObsoleteAttributeName);
+
+    public static bool IsVoid(Type type) => type.FullName == VoidTypeName;
 
     public static bool IsGenericMethod(MethodInfo method) =>
         method.IsGenericMethodDefinition || method.ContainsGenericParameters;
