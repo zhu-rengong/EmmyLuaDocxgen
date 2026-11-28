@@ -338,7 +338,7 @@ internal sealed class TypeGenerator
                         isVariadic
                             ? p.ParameterType.GetElementType()!
                             : p.ParameterType,
-                        considerOpPrec: considerOpPrec);
+                        considerOpPrec ? LuaTypePrecedence.Union : LuaTypePrecedence.Function);
 
                     return new LuaParameter(
                         EscapeLuaKeyword(p.Name ?? "arg"),

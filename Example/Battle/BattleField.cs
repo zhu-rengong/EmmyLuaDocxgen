@@ -33,6 +33,12 @@ public class BattleField
 
     public IEnumerable<BattleEntity> AliveEntities => _entities.Where(e => e.IsAlive);
 
+    public Func<Func<int>[]>? HandlerFactory { get; set; }
+
+    public Func<int?[]>? ResistanceFactory { get; set; }
+
+    public Func<List<int>[]>? GroupFactory { get; set; }
+
     public BattleEntity this[int index] => _entities[index];
 
     public BattleEntity? this[string name] => _entities.FirstOrDefault(e => e.Name == name);
