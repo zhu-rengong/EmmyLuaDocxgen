@@ -29,8 +29,8 @@ public sealed class SnapshotTests
             };
 
             var generator = new DocumentationGenerator(
-                NullLogger<AssemblyLoader>.Instance,
-                NullLogger<LuaFileWriter>.Instance);
+                new AssemblyLoader(NullLogger<AssemblyLoader>.Instance),
+                new LuaFileWriter(NullLogger<LuaFileWriter>.Instance));
             await generator.GenerateAsync(options, TestContext.Current.CancellationToken);
 
             AssertDirectoriesEqual(TestPaths.Snapshots, outputDirectory);

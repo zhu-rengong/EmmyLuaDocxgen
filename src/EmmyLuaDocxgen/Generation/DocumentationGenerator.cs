@@ -1,7 +1,6 @@
 using EmmyLuaDocxgen.AssemblyLoading;
 using EmmyLuaDocxgen.Configuration;
 using EmmyLuaDocxgen.Output;
-using Microsoft.Extensions.Logging;
 
 namespace EmmyLuaDocxgen.Generation;
 
@@ -10,10 +9,10 @@ internal sealed class DocumentationGenerator
     private readonly AssemblyLoader _assemblyLoader;
     private readonly LuaFileWriter _fileWriter;
 
-    public DocumentationGenerator(ILogger<AssemblyLoader> assemblyLogger, ILogger<LuaFileWriter> fileWriterLogger)
+    public DocumentationGenerator(AssemblyLoader assemblyLoader, LuaFileWriter fileWriter)
     {
-        _assemblyLoader = new AssemblyLoader(assemblyLogger);
-        _fileWriter = new LuaFileWriter(fileWriterLogger);
+        _assemblyLoader = assemblyLoader;
+        _fileWriter = fileWriter;
     }
 
     public async Task GenerateAsync(GeneratorOptions config, CancellationToken cancellationToken = default)
