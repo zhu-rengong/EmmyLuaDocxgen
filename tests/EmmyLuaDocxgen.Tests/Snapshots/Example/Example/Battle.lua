@@ -106,11 +106,9 @@ function CS.Example.Battle.BattleField:NextTurn() end
 
 function CS.Example.Battle.BattleField:EndBattle() end
 
----@overload fun(): Example.Battle.BattleField
----@param name string
----@param ... Example.Battle.BattleEntity
+---@overload fun(name: string, ...: Example.Battle.BattleEntity): Example.Battle.BattleField
 ---@return Example.Battle.BattleField
-function CS.Example.Battle.BattleField.__new(name, ...) end
+function CS.Example.Battle.BattleField.__new() end
 
 ---@enum Example.Battle.DamageType
 CS.Example.Battle.DamageType = {

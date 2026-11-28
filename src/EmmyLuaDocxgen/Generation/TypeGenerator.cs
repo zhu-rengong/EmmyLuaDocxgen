@@ -263,7 +263,11 @@ internal sealed class TypeGenerator
 
         foreach (var methodGroup in methodGroups)
         {
-            MethodInfo primaryMethod = methodGroup.First();
+            List<MethodInfo> overloads = methodGroup
+                .OrderBy(method => method.GetParameters().Length)
+                .ToList();
+
+            MethodInfo primaryMethod = overloads[0];
 
             var luaMethod = new LuaMethod
             {
@@ -278,7 +282,7 @@ internal sealed class TypeGenerator
                 ReturnTypes = SignatureBuilder.GenerateReturnTypes(primaryMethod, _typeMapper)
             };
 
-            luaMethod.Overloads.AddRange(methodGroup.Skip(1).Select(overloadMethod => new LuaOverloadFunction
+            luaMethod.Overloads.AddRange(overloads.Skip(1).Select(overloadMethod => new LuaOverloadFunction
             {
                 Parameters = SignatureBuilder.GenerateParameters(overloadMethod, _typeMapper, considerOpPrec: true),
                 ReturnTypes = SignatureBuilder.GenerateReturnTypes(overloadMethod, _typeMapper)
@@ -321,7 +325,9 @@ internal sealed class TypeGenerator
     private void GenerateConstructors(Type clrType, LuaClass luaClass)
     {
         string className = _typeMapper.GetQualifiedTypeName(clrType);
-        var constructors = clrType.GetConstructors(PublicInstanceConstructorFlags).ToList();
+        var constructors = clrType.GetConstructors(PublicInstanceConstructorFlags)
+            .OrderBy(constructor => constructor.GetParameters().Length)
+            .ToList();
 
         if (constructors.Count == 0)
         {
