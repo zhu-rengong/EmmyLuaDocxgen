@@ -28,11 +28,13 @@ internal sealed class TypeGenerator
         "System.MulticastDelegate"
     }.ToFrozenSet(StringComparer.Ordinal);
 
+    private readonly IReadOnlySet<string> _collidingTypeNames;
     private readonly TypeMapper _typeMapper;
 
-    public TypeGenerator(TypeMapper typeMapper)
+    public TypeGenerator(TypeMapper typeMapper, IReadOnlySet<string>? collidingTypeNames = null)
     {
         _typeMapper = typeMapper;
+        _collidingTypeNames = collidingTypeNames ?? new HashSet<string>(StringComparer.Ordinal);
     }
 
     public LuaType GenerateFromReflection(Type type) => type switch
@@ -268,10 +270,11 @@ internal sealed class TypeGenerator
                 .ToList();
 
             MethodInfo primaryMethod = overloads[0];
-            IReadOnlyList<LuaGenericParameter> genericParameters = primaryMethod.IsStatic
-                ? GenerateClassGenericParameters(clrType)
-                : [];
-            int leadingGenericCount = genericParameters.Count;
+            IReadOnlyList<LuaGenericParameter> genericParameters =
+                primaryMethod.IsStatic || _collidingTypeNames.Contains(luaClass.Name)
+                    ? GenerateClassGenericParameters(clrType)
+                    : [];
+            int leadingGenericCount = primaryMethod.IsStatic ? genericParameters.Count : 0;
 
             var luaMethod = new LuaMethod
             {
@@ -302,10 +305,11 @@ internal sealed class TypeGenerator
 
         foreach (MethodInfo method in genericMethods)
         {
-            List<LuaGenericParameter> genericParameters = method.IsStatic
-                ? [.. GenerateClassGenericParameters(clrType), .. SignatureBuilder.GenerateGenericParameters(method, _typeMapper)]
-                : SignatureBuilder.GenerateGenericParameters(method, _typeMapper);
-            int leadingGenericCount = genericParameters.Count;
+            List<LuaGenericParameter> methodGenericParameters = SignatureBuilder.GenerateGenericParameters(method, _typeMapper);
+            List<LuaGenericParameter> genericParameters = method.IsStatic || _collidingTypeNames.Contains(luaClass.Name)
+                ? [.. GenerateClassGenericParameters(clrType), .. methodGenericParameters]
+                : methodGenericParameters;
+            int leadingGenericCount = method.IsStatic ? genericParameters.Count : methodGenericParameters.Count;
 
             luaClass.Methods.Add(new LuaMethod
             {

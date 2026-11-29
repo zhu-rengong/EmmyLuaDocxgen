@@ -464,6 +464,20 @@ public sealed class LuaSourcePrinterTests
     }
 
     [Fact]
+    public void AddsClassGenericTagsToInstanceMethodsForCollidingArity()
+    {
+        var mapper = new TypeMapper();
+        string typeName = mapper.GetQualifiedTypeName(typeof(CollidingBase<>));
+        var generator = new TypeGenerator(mapper, new HashSet<string>([typeName]));
+
+        var luaClass = Assert.IsType<LuaClass>(generator.GenerateFromReflection(typeof(CollidingBase<>)));
+        var method = Assert.Single(luaClass.Methods, candidate => candidate.Name == "Echo");
+
+        Assert.Contains(method.GenericParameters, parameter => parameter.Name == "T");
+        Assert.Single(method.Parameters);
+    }
+
+    [Fact]
     public void DeduplicatesFieldsSharedBySameNamedClasses()
     {
         var plain = new LuaClass
@@ -521,5 +535,6 @@ public sealed class LuaSourcePrinterTests
 
     private sealed class CollidingBase<T> : CollidingBase
     {
+        public T Echo(T value) => value;
     }
 }
