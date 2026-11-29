@@ -12,7 +12,7 @@
 
 ### 类型声明
 
-- `@class name<T>: base<T>, interface<T>, ...`：类、接口与结构体；支持泛型参数与泛型基类型，只保留 `System.Object`/`System.ValueType` 之外的基类，以及同一程序集内声明的接口
+- `@class name<T>: base<T>, interface<T>, ...`：类、接口与结构体；支持泛型参数与泛型基类型，保留基类（含 `System.Object` 与 `System.ValueType`）以及同一程序集内声明的接口，省略 `System.Enum`/`System.Delegate`/`System.MulticastDelegate`
 - `@enum name`：枚举，映射为常量成员表
 - `@alias name<T> fun(...)`：委托类型，泛型委托生成带泛型参数的别名
 - `@operator`：运算符重载，支持 `add`、`sub`、`mul`、`div`、`unm`
@@ -41,11 +41,12 @@
 ### 类型映射
 
 - `TValue this[TKey idx]`：`{ [TKey]: TValue }`
-- 泛型类型：输出完整泛型名，例如 `List<int>` 为 `System.Collections.Generic.List<integer>`、`Task<int>` 为 `System.Threading.Tasks.Task<integer>`
+- 泛型类型：输出完整泛型名，例如 `List<int>` 为 `System.Collections.Generic.List<System.Int32>`、`Task<int>` 为 `System.Threading.Tasks.Task<System.Int32>`
+- CLR 基元类型保留原名（`System.Boolean`、`System.SByte`…`System.UInt64`、`System.Single`/`System.Double`/`System.Decimal`、`System.Char`/`System.String`），且这些类的声明会同时继承其对应的 Lua 基元类型（`boolean`、`integer`、`number`、`string`），使 Lua 原始值在「基元 → CLR」方向仍可赋值
 - 未生成文档的外部类型（含 `System.DateTime`、`System.Exception`、外部泛型与泛型约束）会在 `global.lua` 中生成空 `---@class` 占位（泛型带类型参数），保证名字可解析；外部成员仍未知
 - `Nullable<T>`：`T | nil`
 - 委托类型：`fun(...)`；泛型委托定义同时生成 `@alias name<T>`
-- `object` 与无法命名的类型：`userdata`
+- `object` 输出为 `System.Object`；只有指针、函数指针与无法命名的类型才降级为 `userdata`
 
 ## 使用方法
 
@@ -233,7 +234,7 @@ dotnet test
 - 未生成文档的外部类型全部在 `global.lua` 中输出空 `---@class` 占位，覆盖外部泛型、非泛型、基类与泛型约束；占位按名称和泛型参数个数区分（如 `Task` 与 `Task<T>` 并存），名字可解析但外部成员未知，可能新增 `undefined-field`；同名不同 arity 的类型在文档名上会去掉 arity，LuaLS 会合并到同一全局名，生成时会记录警告；若同名泛型类型与非泛型类型存在继承关系，会省略该同名基类型以避免 LuaLS 循环继承告警；同名字段在合并后的类中只保留一次，避免 LuaLS 重复字段告警；泛型类的实例方法会补上类泛型 `@generic` 标签，避免方法签名中的类型参数未定义；同名 static/instance 方法会合并到同一重载组，避免 LuaLS 按单个声明推断参数上限
 - 只采集公共实例构造器，抽象类与无公共构造器的类型不生成 `__new`
 - Lua 关键字会自动转义（如 `and` 转为 `__and__`）
-- `object` 与无法命名的成员类型会降级为 `userdata`
+- 指针类型与无法命名的成员类型会降级为 `userdata`；`object` 映射为 `System.Object`
 - 编译器生成的成员与类型会被自动过滤
 - 运算符重载的第一个参数类型必须与声明类相同
 - 不支持多维索引器

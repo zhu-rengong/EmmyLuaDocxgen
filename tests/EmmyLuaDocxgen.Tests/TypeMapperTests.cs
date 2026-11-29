@@ -11,24 +11,24 @@ public sealed class TypeMapperTests
     private readonly TypeMapper _mapper = new();
 
     [Theory]
-    [InlineData(typeof(bool), "boolean")]
-    [InlineData(typeof(sbyte), "integer")]
-    [InlineData(typeof(short), "integer")]
-    [InlineData(typeof(int), "integer")]
-    [InlineData(typeof(long), "integer")]
-    [InlineData(typeof(byte), "integer")]
-    [InlineData(typeof(ushort), "integer")]
-    [InlineData(typeof(uint), "integer")]
-    [InlineData(typeof(ulong), "integer")]
-    [InlineData(typeof(float), "number")]
-    [InlineData(typeof(double), "number")]
-    [InlineData(typeof(decimal), "number")]
-    [InlineData(typeof(char), "string")]
-    [InlineData(typeof(string), "string")]
-    [InlineData(typeof(StringBuilder), "string")]
-    [InlineData(typeof(IntPtr), "integer")]
-    [InlineData(typeof(UIntPtr), "integer")]
-    [InlineData(typeof(object), "userdata")]
+    [InlineData(typeof(bool), "System.Boolean")]
+    [InlineData(typeof(sbyte), "System.SByte")]
+    [InlineData(typeof(short), "System.Int16")]
+    [InlineData(typeof(int), "System.Int32")]
+    [InlineData(typeof(long), "System.Int64")]
+    [InlineData(typeof(byte), "System.Byte")]
+    [InlineData(typeof(ushort), "System.UInt16")]
+    [InlineData(typeof(uint), "System.UInt32")]
+    [InlineData(typeof(ulong), "System.UInt64")]
+    [InlineData(typeof(float), "System.Single")]
+    [InlineData(typeof(double), "System.Double")]
+    [InlineData(typeof(decimal), "System.Decimal")]
+    [InlineData(typeof(char), "System.Char")]
+    [InlineData(typeof(string), "System.String")]
+    [InlineData(typeof(StringBuilder), "System.Text.StringBuilder")]
+    [InlineData(typeof(IntPtr), "System.IntPtr")]
+    [InlineData(typeof(UIntPtr), "System.UIntPtr")]
+    [InlineData(typeof(object), "System.Object")]
     public void MapsPrimitiveTypes(Type type, string expected)
     {
         Assert.Equal(expected, Print(type));
@@ -49,8 +49,8 @@ public sealed class TypeMapperTests
     [Fact]
     public void MapsNullableTypes()
     {
-        Assert.Equal("integer | nil", Print(typeof(int?)));
-        Assert.Equal("(integer | nil)", Print(typeof(int?), LuaTypePrecedence.Atom));
+        Assert.Equal("System.Int32 | nil", Print(typeof(int?)));
+        Assert.Equal("(System.Int32 | nil)", Print(typeof(int?), LuaTypePrecedence.Atom));
     }
 
     [Fact]
@@ -62,9 +62,9 @@ public sealed class TypeMapperTests
     [Fact]
     public void MapsArraysWithPrecedence()
     {
-        Assert.Equal("integer[]", Print(typeof(int[])));
-        Assert.Equal("(integer[])", Print(typeof(int[]), LuaTypePrecedence.Atom));
-        Assert.Equal("(integer | nil)[]", Print(typeof(int?[])));
+        Assert.Equal("System.Int32[]", Print(typeof(int[])));
+        Assert.Equal("(System.Int32[])", Print(typeof(int[]), LuaTypePrecedence.Atom));
+        Assert.Equal("(System.Int32 | nil)[]", Print(typeof(int?[])));
     }
 
     [Fact]
@@ -77,25 +77,25 @@ public sealed class TypeMapperTests
     [Fact]
     public void MapsDelegatesToFunctionTypes()
     {
-        Assert.Equal("fun(arg: integer): string", Print(typeof(Func<int, string>)));
-        Assert.Equal("fun(obj: integer)", Print(typeof(Action<int>)));
+        Assert.Equal("fun(arg: System.Int32): System.String", Print(typeof(Func<int, string>)));
+        Assert.Equal("fun(obj: System.Int32)", Print(typeof(Action<int>)));
     }
 
     [Fact]
     public void MapsGenericTypesToGenericNames()
     {
-        Assert.Equal("System.Collections.Generic.List<integer>", Print(typeof(List<int>)));
+        Assert.Equal("System.Collections.Generic.List<System.Int32>", Print(typeof(List<int>)));
         Assert.Equal("System.Collections.Generic.List", _mapper.GetQualifiedTypeName(typeof(List<int>)));
         Assert.Equal(
-            "System.Collections.Generic.Dictionary<string, integer>",
+            "System.Collections.Generic.Dictionary<System.String, System.Int32>",
             Print(typeof(Dictionary<string, int>)));
-        Assert.Equal("System.Threading.Tasks.Task<integer>", Print(typeof(Task<int>)));
+        Assert.Equal("System.Threading.Tasks.Task<System.Int32>", Print(typeof(Task<int>)));
         Assert.Equal(
-            "System.Collections.Generic.KeyValuePair<string, integer>",
+            "System.Collections.Generic.KeyValuePair<System.String, System.Int32>",
             Print(typeof(KeyValuePair<string, int>)));
-        Assert.Equal("System.ValueTuple<integer, string>", Print(typeof((int, string))));
-        Assert.Equal("System.Collections.Generic.List<integer | nil>", Print(typeof(List<int?>)));
-        Assert.Equal("System.Collections.Generic.List<integer>[]", Print(typeof(List<int>[])));
+        Assert.Equal("System.ValueTuple<System.Int32, System.String>", Print(typeof((int, string))));
+        Assert.Equal("System.Collections.Generic.List<System.Int32 | nil>", Print(typeof(List<int?>)));
+        Assert.Equal("System.Collections.Generic.List<System.Int32>[]", Print(typeof(List<int>[])));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class TypeMapperTests
         Assert.Equal("T", _mapper.GetGenericParameterName(parameter));
         Assert.Equal("T", Print(parameter));
         Assert.Equal(
-            "EmmyLuaDocxgen.Tests.TypeMapperTests.GenericBox<integer>",
+            "EmmyLuaDocxgen.Tests.TypeMapperTests.GenericBox<System.Int32>",
             Print(typeof(GenericBox<int>)));
     }
 
@@ -154,7 +154,8 @@ public sealed class TypeMapperTests
     [Fact]
     public void SkipsStubsForDocumentedTypeNames()
     {
-        var registry = new ExternalTypeRegistry(["System.DateTime", "System.Collections.Generic.List"]);
+        var registry = new ExternalTypeRegistry(
+            ["System.DateTime", "System.Collections.Generic.List", "System.Int32"]);
         var mapper = new TypeMapper(registry);
 
         mapper.MapRequired(typeof(DateTime));
@@ -164,17 +165,31 @@ public sealed class TypeMapperTests
     }
 
     [Fact]
-    public void DoesNotRegisterPrimitivesDelegatesNullableArraysOrGenericParameters()
+    public void RegistersPrimitiveAndObjectTypesAsExternal()
+    {
+        var registry = new ExternalTypeRegistry([]);
+        var mapper = new TypeMapper(registry);
+
+        mapper.MapRequired(typeof(int));
+        mapper.MapRequired(typeof(bool));
+        mapper.MapRequired(typeof(string));
+        mapper.MapRequired(typeof(object));
+
+        var stubs = registry.GetStubs();
+
+        Assert.Contains(stubs, stub => stub.Name == "System.Int32" && stub.GenericParameters.Count == 0);
+        Assert.Contains(stubs, stub => stub.Name == "System.Boolean" && stub.GenericParameters.Count == 0);
+        Assert.Contains(stubs, stub => stub.Name == "System.String" && stub.GenericParameters.Count == 0);
+        Assert.Contains(stubs, stub => stub.Name == "System.Object" && stub.GenericParameters.Count == 0);
+    }
+
+    [Fact]
+    public void DoesNotRegisterPointerOrGenericParameterTypes()
     {
         var registry = new ExternalTypeRegistry([]);
         var mapper = new TypeMapper(registry);
         Type genericParameter = typeof(GenericBox<>).GetGenericArguments()[0];
 
-        mapper.MapRequired(typeof(int));
-        mapper.MapRequired(typeof(object));
-        mapper.MapRequired(typeof(int?));
-        mapper.MapRequired(typeof(Func<int, string>));
-        mapper.MapRequired(typeof(int[]));
         mapper.MapRequired(typeof(int).MakePointerType());
         mapper.MapRequired(genericParameter);
 
@@ -187,7 +202,7 @@ public sealed class TypeMapperTests
         var registry = new ExternalTypeRegistry([]);
         var mapper = new TypeMapper(registry);
 
-        mapper.MapRequired(typeof(Task<int>));
+        mapper.MapRequired(typeof(Task<DateTime>));
         mapper.MapRequired(typeof(DateTime));
         mapper.MapRequired(typeof(Task));
 
@@ -206,12 +221,21 @@ public sealed class TypeMapperTests
     }
 
     [Fact]
-    public void ResolvesCompatibleTypeNames()
+    public void ResolvesLuaPrimitiveNames()
     {
-        Assert.True(_mapper.TryGetCompatibleTypeName(typeof(int), out var compatibleTypeName));
-        Assert.Equal("integer", compatibleTypeName);
+        Assert.True(_mapper.TryGetLuaPrimitiveName(typeof(int), out var integerName));
+        Assert.Equal("integer", integerName);
 
-        Assert.False(_mapper.TryGetCompatibleTypeName(typeof(DateOnly), out _));
+        Assert.True(_mapper.TryGetLuaPrimitiveName(typeof(float), out var numberName));
+        Assert.Equal("number", numberName);
+
+        Assert.True(_mapper.TryGetLuaPrimitiveName(typeof(string), out var stringName));
+        Assert.Equal("string", stringName);
+
+        Assert.False(_mapper.TryGetLuaPrimitiveName(typeof(object), out _));
+        Assert.False(_mapper.TryGetLuaPrimitiveName(typeof(StringBuilder), out _));
+        Assert.False(_mapper.TryGetLuaPrimitiveName(typeof(IntPtr), out _));
+        Assert.False(_mapper.TryGetLuaPrimitiveName(typeof(DateOnly), out _));
     }
 
     private string Print(Type type, LuaTypePrecedence minimumPrecedence = LuaTypePrecedence.Function) =>

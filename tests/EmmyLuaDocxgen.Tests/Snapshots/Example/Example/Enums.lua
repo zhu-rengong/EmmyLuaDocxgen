@@ -35,7 +35,7 @@ CS.Example.Enums.BigId = {
 ---@enum Example.Enums.EmptyKind
 CS.Example.Enums.EmptyKind = {}
 
----@class Example.Enums.KindContainer
+---@class Example.Enums.KindContainer: System.Object
 ---@field Kind Example.Enums.KindContainer.NestedKind
 ---@overload fun(): Example.Enums.KindContainer
 CS.Example.Enums.KindContainer = {}

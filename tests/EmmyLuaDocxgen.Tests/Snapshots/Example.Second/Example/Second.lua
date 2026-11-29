@@ -8,12 +8,12 @@ CS.Example.Second.ToolKind = {
     Drill = 1,
 }
 
----@class Example.Second.Toolbox
----@field Name string
+---@class Example.Second.Toolbox: System.Object
+---@field Name System.String
 ---@field Tools Example.Second.ToolKind[]
 ---@field Current Example.Second.ToolKind
 ---@overload fun(): Example.Second.Toolbox
----@overload fun(name: string, ...: Example.Second.ToolKind): Example.Second.Toolbox
+---@overload fun(name: System.String, ...: Example.Second.ToolKind): Example.Second.Toolbox
 CS.Example.Second.Toolbox = {}
 
 ---@param tool Example.Second.ToolKind
@@ -23,6 +23,6 @@ function CS.Example.Second.Toolbox.Select(tool) end
 ---@return Example.Second.Toolbox
 function CS.Example.Second.Toolbox.CreateDefault() end
 
----@overload fun(name: string, ...: Example.Second.ToolKind): Example.Second.Toolbox
+---@overload fun(name: System.String, ...: Example.Second.ToolKind): Example.Second.Toolbox
 ---@return Example.Second.Toolbox
 function CS.Example.Second.Toolbox.__new() end

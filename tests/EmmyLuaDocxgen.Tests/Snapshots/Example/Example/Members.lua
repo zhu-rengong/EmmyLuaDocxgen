@@ -2,7 +2,7 @@
 --- Auto-generated from Example
 --- Namespace: Example.Members
 
----@class Example.Members.AsyncSamples
+---@class Example.Members.AsyncSamples: System.Object
 ---@overload fun(): Example.Members.AsyncSamples
 CS.Example.Members.AsyncSamples = {}
 
@@ -13,8 +13,8 @@ function CS.Example.Members.AsyncSamples.PingAsync() end
 
 ---@nodiscard
 ---@async
----@param id integer
----@return System.Threading.Tasks.Task<integer>
+---@param id System.Int32
+---@return System.Threading.Tasks.Task<System.Int32>
 function CS.Example.Members.AsyncSamples.LoadAsync(id) end
 
 ---@nodiscard
@@ -24,8 +24,8 @@ function CS.Example.Members.AsyncSamples.FlushAsync() end
 
 ---@nodiscard
 ---@async
----@param key string
----@return System.Threading.Tasks.ValueTask<string>
+---@param key System.String
+---@return System.Threading.Tasks.ValueTask<System.String>
 function CS.Example.Members.AsyncSamples.ReadAsync(key) end
 
 ---@async
@@ -34,51 +34,51 @@ function CS.Example.Members.AsyncSamples.FireAndForget() end
 ---@return Example.Members.AsyncSamples
 function CS.Example.Members.AsyncSamples.__new() end
 
----@class Example.Members.ConstructorSamples
----@field Id integer
----@field Name string
----@field Tags string[]
+---@class Example.Members.ConstructorSamples: System.Object
+---@field Id System.Int32
+---@field Name System.String
+---@field Tags System.String[]
 ---@overload fun(): Example.Members.ConstructorSamples
----@overload fun(id: integer): Example.Members.ConstructorSamples
----@overload fun(id: integer, name: string, ...: string): Example.Members.ConstructorSamples
+---@overload fun(id: System.Int32): Example.Members.ConstructorSamples
+---@overload fun(id: System.Int32, name: System.String, ...: System.String): Example.Members.ConstructorSamples
 CS.Example.Members.ConstructorSamples = {}
 
----@overload fun(id: integer): Example.Members.ConstructorSamples
----@overload fun(id: integer, name: string, ...: string): Example.Members.ConstructorSamples
+---@overload fun(id: System.Int32): Example.Members.ConstructorSamples
+---@overload fun(id: System.Int32, name: System.String, ...: System.String): Example.Members.ConstructorSamples
 ---@return Example.Members.ConstructorSamples
 function CS.Example.Members.ConstructorSamples.__new() end
 
----@class Example.Members.PrivateCtorOnly
+---@class Example.Members.PrivateCtorOnly: System.Object
 ---@field Instance Example.Members.PrivateCtorOnly
 CS.Example.Members.PrivateCtorOnly = {}
 
----@class Example.Members.InternalCtorOnly
+---@class Example.Members.InternalCtorOnly: System.Object
 CS.Example.Members.InternalCtorOnly = {}
 
 ---@nodiscard
 ---@return Example.Members.InternalCtorOnly
 function CS.Example.Members.InternalCtorOnly.Create() end
 
----@class Example.Members.ProtectedCtorOnly
----@field Name string
+---@class Example.Members.ProtectedCtorOnly: System.Object
+---@field Name System.String
 CS.Example.Members.ProtectedCtorOnly = {}
 
----@class Example.Members.ExplicitImplementationSamples: Example.Core.IEntity
----@field private ["Example.Core.IEntity.Id"] integer
----@field private ["Example.Core.IEntity.Name"] string
----@field private ["Example.Core.IEntity.IsAlive"] boolean
+---@class Example.Members.ExplicitImplementationSamples: System.Object, Example.Core.IEntity
+---@field private ["Example.Core.IEntity.Id"] System.Int32
+---@field private ["Example.Core.IEntity.Name"] System.String
+---@field private ["Example.Core.IEntity.IsAlive"] System.Boolean
 ---@overload fun(): Example.Members.ExplicitImplementationSamples
 CS.Example.Members.ExplicitImplementationSamples = {}
 
 ---@private
 ---@nodiscard
----@param amount integer
----@return integer
+---@param amount System.Int32
+---@return System.Int32
 function CS.Example.Members.ExplicitImplementationSamples.TakeDamage(amount) end
 
 ---@nodiscard
----@param amount integer
----@return integer
+---@param amount System.Int32
+---@return System.Int32
 function CS.Example.Members.ExplicitImplementationSamples.Damage(amount) end
 
 ---@return Example.Members.ExplicitImplementationSamples
@@ -92,15 +92,15 @@ CS.Example.Members.FieldKind = {
 
 ---@alias Example.Members.FieldHandler fun()
 
----@class Example.Members.FieldSamples
----@field Used integer
+---@class Example.Members.FieldSamples: System.Object
+---@field Used System.Int32
 ---@field Kind Example.Members.FieldKind
 ---@field Handler fun()
----@field protected Capacity integer
----@field package Tag string
----@field private _used integer
----@field MaxSlots integer
----@field Prefix string
+---@field protected Capacity System.Int32
+---@field package Tag System.String
+---@field private _used System.Int32
+---@field MaxSlots System.Int32
+---@field Prefix System.String
 ---@field Empty Example.Members.FieldSamples
 ---@overload fun(): Example.Members.FieldSamples
 CS.Example.Members.FieldSamples = {}
@@ -110,81 +110,81 @@ function CS.Example.Members.FieldSamples.Fill() end
 ---@return Example.Members.FieldSamples
 function CS.Example.Members.FieldSamples.__new() end
 
----@class Example.Members.IndexerSamples
----@field private _values System.Collections.Generic.List<string>
----@field private _byPriority System.Collections.Generic.Dictionary<Example.Enums.Priority, string>
----@field [integer] string
----@field [string] string
----@field [Example.Enums.Priority] string
+---@class Example.Members.IndexerSamples: System.Object
+---@field private _values System.Collections.Generic.List<System.String>
+---@field private _byPriority System.Collections.Generic.Dictionary<Example.Enums.Priority, System.String>
+---@field [System.Int32] System.String
+---@field [System.String] System.String
+---@field [Example.Enums.Priority] System.String
 ---@overload fun(): Example.Members.IndexerSamples
 CS.Example.Members.IndexerSamples = {}
 
 ---@return Example.Members.IndexerSamples
 function CS.Example.Members.IndexerSamples.__new() end
 
----@class Example.Members.OperatorSamples
----@field Value integer
+---@class Example.Members.OperatorSamples: System.Object
+---@field Value System.Int32
 ---@operator add(Example.Members.OperatorSamples): Example.Members.OperatorSamples
 ---@operator sub(Example.Members.OperatorSamples): Example.Members.OperatorSamples
 ---@operator unm: Example.Members.OperatorSamples
----@overload fun(value: integer): Example.Members.OperatorSamples
+---@overload fun(value: System.Int32): Example.Members.OperatorSamples
 CS.Example.Members.OperatorSamples = {}
 
----@param value integer
+---@param value System.Int32
 ---@return Example.Members.OperatorSamples
 function CS.Example.Members.OperatorSamples.__new(value) end
 
----@class Example.Members.Meter
----@field Value number
+---@class Example.Members.Meter: System.ValueType
+---@field Value System.Double
 ---@operator add(Example.Members.Meter): Example.Members.Meter
 ---@operator sub(Example.Members.Meter): Example.Members.Meter
----@operator mul(number): Example.Members.Meter
----@operator div(number): Example.Members.Meter
----@overload fun(value: number): Example.Members.Meter
+---@operator mul(System.Double): Example.Members.Meter
+---@operator div(System.Double): Example.Members.Meter
+---@overload fun(value: System.Double): Example.Members.Meter
 CS.Example.Members.Meter = {}
 
----@param value number
+---@param value System.Double
 ---@return Example.Members.Meter
 function CS.Example.Members.Meter.__new(value) end
 
----@class Example.Members.OddAdder
----@field Value integer
----@overload fun(value: integer): Example.Members.OddAdder
+---@class Example.Members.OddAdder: System.Object
+---@field Value System.Int32
+---@overload fun(value: System.Int32): Example.Members.OddAdder
 CS.Example.Members.OddAdder = {}
 
----@param value integer
+---@param value System.Int32
 ---@return Example.Members.OddAdder
 function CS.Example.Members.OddAdder.__new(value) end
 
----@class Example.Members.PropertyBase
----@field Label string
----@field Weight integer
+---@class Example.Members.PropertyBase: System.Object
+---@field Label System.String
+---@field Weight System.Int32
 CS.Example.Members.PropertyBase = {}
 
 ---@class Example.Members.PropertySamples: Example.Members.PropertyBase
----@field Name string
----@field ReadOnlyName string
----@field Count integer
----@field Shared integer
----@field Tag string
----@field Label string
----@field Weight integer
----@field Doubled integer
----@overload fun(name: string): Example.Members.PropertySamples
+---@field Name System.String
+---@field ReadOnlyName System.String
+---@field Count System.Int32
+---@field Shared System.Int32
+---@field Tag System.String
+---@field Label System.String
+---@field Weight System.Int32
+---@field Doubled System.Int32
+---@overload fun(name: System.String): Example.Members.PropertySamples
 CS.Example.Members.PropertySamples = {}
 
 function CS.Example.Members.PropertySamples.Increment() end
 
----@param name string
+---@param name System.String
 ---@return Example.Members.PropertySamples
 function CS.Example.Members.PropertySamples.__new(name) end
 
----@class Example.Members.VisibilitySamples
----@field Visible integer
----@field HiddenValue integer
----@field private _hidden integer
----@field protected Guarded integer
----@field package Shared integer
+---@class Example.Members.VisibilitySamples: System.Object
+---@field Visible System.Int32
+---@field HiddenValue System.Int32
+---@field private _hidden System.Int32
+---@field protected Guarded System.Int32
+---@field package Shared System.Int32
 ---@overload fun(): Example.Members.VisibilitySamples
 CS.Example.Members.VisibilitySamples = {}
 

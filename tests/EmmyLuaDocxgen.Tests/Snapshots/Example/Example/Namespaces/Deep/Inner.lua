@@ -10,10 +10,10 @@ CS.Example.Namespaces.Deep.Inner.DeepKind = {
 
 ---@alias Example.Namespaces.Deep.Inner.DeepHandler fun(kind: Example.Namespaces.Deep.Inner.DeepKind)
 
----@class Example.Namespaces.Deep.Inner.DeepType
+---@class Example.Namespaces.Deep.Inner.DeepType: System.Object
 ---@field Handler fun(kind: Example.Namespaces.Deep.Inner.DeepKind)
 ---@field Kind Example.Namespaces.Deep.Inner.DeepKind
----@field Path string
+---@field Path System.String
 ---@overload fun(): Example.Namespaces.Deep.Inner.DeepType
 CS.Example.Namespaces.Deep.Inner.DeepType = {}
 

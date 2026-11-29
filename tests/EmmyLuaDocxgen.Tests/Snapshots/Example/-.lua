@@ -8,12 +8,12 @@ CS.GlobalKind = {
     Custom = 1,
 }
 
----@alias GlobalHandler fun(message: string)
+---@alias GlobalHandler fun(message: System.String)
 
----@class GlobalEntity
----@field Name string
+---@class GlobalEntity: System.Object
+---@field Name System.String
 ---@field Kind GlobalKind
----@field OnChanged fun(message: string)
+---@field OnChanged fun(message: System.String)
 ---@overload fun(): GlobalEntity
 CS.GlobalEntity = {}
 

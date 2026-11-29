@@ -18,6 +18,12 @@ CS = {
     }
 }
 
+---@class System.Boolean
+
+---@class System.Byte
+
+---@class System.Char
+
 ---@class System.Collections.Generic.Dictionary<TKey, TValue>
 
 ---@class System.Collections.Generic.HashSet<T>
@@ -40,9 +46,31 @@ CS = {
 
 ---@class System.DateTimeOffset
 
+---@class System.Decimal
+
+---@class System.Double
+
 ---@class System.Exception
 
 ---@class System.Guid
+
+---@class System.Int16
+
+---@class System.Int32
+
+---@class System.Int64
+
+---@class System.IntPtr
+
+---@class System.Object
+
+---@class System.SByte
+
+---@class System.Single
+
+---@class System.String
+
+---@class System.Text.StringBuilder
 
 ---@class System.Threading.Tasks.Task
 
@@ -53,6 +81,14 @@ CS = {
 ---@class System.Threading.Tasks.ValueTask<TResult>
 
 ---@class System.TimeSpan
+
+---@class System.UInt16
+
+---@class System.UInt32
+
+---@class System.UInt64
+
+---@class System.UIntPtr
 
 ---@class System.Uri
 

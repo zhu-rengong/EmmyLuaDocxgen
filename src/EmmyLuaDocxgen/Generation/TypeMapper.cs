@@ -12,10 +12,9 @@ internal sealed class TypeMapper
     private const string VoidTypeName = "System.Void";
     private const string NilTypeName = "nil";
 
-    private static readonly FrozenDictionary<string, string> LuaCompatibleTypeNames =
+    private static readonly FrozenDictionary<string, string> LuaPrimitiveBaseNames =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["System.Object"] = UserdataTypeName,
             ["System.Boolean"] = "boolean",
             ["System.SByte"] = "integer",
             ["System.Int16"] = "integer",
@@ -29,10 +28,7 @@ internal sealed class TypeMapper
             ["System.Double"] = "number",
             ["System.Decimal"] = "number",
             ["System.Char"] = "string",
-            ["System.String"] = "string",
-            ["System.Text.StringBuilder"] = "string",
-            ["System.IntPtr"] = "integer",
-            ["System.UIntPtr"] = "integer"
+            ["System.String"] = "string"
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private readonly ExternalTypeRegistry _externalTypes;
@@ -83,15 +79,15 @@ internal sealed class TypeMapper
 
     public string GetGenericParameterName(Type parameter) => _genericNameAllocator.GetParameterName(parameter);
 
-    public bool TryGetCompatibleTypeName(Type type, [NotNullWhen(true)] out string? compatibleTypeName)
+    public bool TryGetLuaPrimitiveName(Type type, [NotNullWhen(true)] out string? primitiveName)
     {
-        if (type.FullName is string fullName && LuaCompatibleTypeNames.TryGetValue(fullName, out var mappedName))
+        if (type.FullName is string fullName && LuaPrimitiveBaseNames.TryGetValue(fullName, out var mappedName))
         {
-            compatibleTypeName = mappedName;
+            primitiveName = mappedName;
             return true;
         }
 
-        compatibleTypeName = null;
+        primitiveName = null;
         return false;
     }
 
@@ -147,11 +143,6 @@ internal sealed class TypeMapper
         if (TypeHelper.IsNullable(type, out Type? underlyingType))
         {
             return new LuaUnionType([MapRequired(underlyingType), new LuaNameType(NilTypeName)]);
-        }
-
-        if (TryGetCompatibleTypeName(type, out string? compatibleTypeName))
-        {
-            return new LuaNameType(compatibleTypeName);
         }
 
         string qualifiedName = GetQualifiedTypeName(type);

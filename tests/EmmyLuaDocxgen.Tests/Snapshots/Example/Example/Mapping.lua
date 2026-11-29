@@ -2,37 +2,37 @@
 --- Auto-generated from Example
 --- Namespace: Example.Mapping
 
----@class Example.Mapping.ArraySamples
----@field Values integer[]
----@field Grid integer[][]
----@field OptionalValues (integer | nil)[]
----@field Lines string[][]
----@field Filters (fun(entity: Example.Core.IEntity, minLevel?: integer): boolean)[]
----@field Groups System.Collections.Generic.List<integer>[]
+---@class Example.Mapping.ArraySamples: System.Object
+---@field Values System.Int32[]
+---@field Grid System.Int32[][]
+---@field OptionalValues (System.Int32 | nil)[]
+---@field Lines System.String[][]
+---@field Filters (fun(entity: Example.Core.IEntity, minLevel?: System.Int32): System.Boolean)[]
+---@field Groups System.Collections.Generic.List<System.Int32>[]
 ---@overload fun(): Example.Mapping.ArraySamples
 CS.Example.Mapping.ArraySamples = {}
 
 ---@return Example.Mapping.ArraySamples
 function CS.Example.Mapping.ArraySamples.__new() end
 
----@class Example.Mapping.CollectionSamples
----@field Names System.Collections.Generic.List<string>
----@field Scores System.Collections.Generic.Dictionary<string, integer>
----@field Ids System.Collections.Generic.HashSet<integer>
----@field Pending System.Collections.Generic.Queue<string>
----@field History System.Collections.Generic.Stack<integer>
----@field ReadOnlyNames System.Collections.Generic.IReadOnlyList<string>
----@field Sequence System.Collections.Generic.IEnumerable<integer>
----@field Cursor System.Collections.Generic.IEnumerator<integer>
----@field Pair System.Collections.Generic.KeyValuePair<string, integer>
----@field Entry System.ValueTuple<integer, string>
+---@class Example.Mapping.CollectionSamples: System.Object
+---@field Names System.Collections.Generic.List<System.String>
+---@field Scores System.Collections.Generic.Dictionary<System.String, System.Int32>
+---@field Ids System.Collections.Generic.HashSet<System.Int32>
+---@field Pending System.Collections.Generic.Queue<System.String>
+---@field History System.Collections.Generic.Stack<System.Int32>
+---@field ReadOnlyNames System.Collections.Generic.IReadOnlyList<System.String>
+---@field Sequence System.Collections.Generic.IEnumerable<System.Int32>
+---@field Cursor System.Collections.Generic.IEnumerator<System.Int32>
+---@field Pair System.Collections.Generic.KeyValuePair<System.String, System.Int32>
+---@field Entry System.ValueTuple<System.Int32, System.String>
 ---@overload fun(): Example.Mapping.CollectionSamples
 CS.Example.Mapping.CollectionSamples = {}
 
 ---@return Example.Mapping.CollectionSamples
 function CS.Example.Mapping.CollectionSamples.__new() end
 
----@class Example.Mapping.ExternalTypeSamples
+---@class Example.Mapping.ExternalTypeSamples: System.Object
 ---@field CreatedAt System.DateTime
 ---@field UpdatedAt System.DateTimeOffset
 ---@field Duration System.TimeSpan
@@ -45,7 +45,7 @@ CS.Example.Mapping.ExternalTypeSamples = {}
 ---@return Example.Mapping.ExternalTypeSamples
 function CS.Example.Mapping.ExternalTypeSamples.__new() end
 
----@class Example.Mapping.GenericSamples
+---@class Example.Mapping.GenericSamples: System.Object
 ---@overload fun(): Example.Mapping.GenericSamples
 CS.Example.Mapping.GenericSamples = {}
 
@@ -96,7 +96,7 @@ function CS.Example.Mapping.GenericSamples.Unbound(generic0, value) end
 ---@return Example.Mapping.GenericSamples
 function CS.Example.Mapping.GenericSamples.__new() end
 
----@class Example.Mapping.GenericContainer<T>
+---@class Example.Mapping.GenericContainer<T>: System.Object
 ---@field Value T
 ---@field Default T
 ---@overload fun(generic0: userdata, value: T): Example.Mapping.GenericContainer<T>
@@ -117,7 +117,7 @@ function CS.Example.Mapping.GenericContainer.Create(generic0, value) end
 ---@nodiscard
 ---@generic T
 ---@param generic0 userdata
----@return integer
+---@return System.Int32
 function CS.Example.Mapping.GenericContainer.Count(generic0) end
 
 ---@nodiscard
@@ -144,11 +144,11 @@ function CS.Example.Mapping.GenericContainer.Choose(generic0, generic1, value, f
 ---@return Example.Mapping.GenericContainer<T>
 function CS.Example.Mapping.GenericContainer.__new(generic0, value) end
 
----@class Example.Mapping.NullableSamples
----@field Count integer | nil
+---@class Example.Mapping.NullableSamples: System.Object
+---@field Count System.Int32 | nil
 ---@field Priority Example.Enums.Priority | nil
 ---@field Position Example.Core.Vector2Int | nil
----@field Filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
+---@field Filter fun(entity: Example.Core.IEntity, minLevel?: System.Int32): System.Boolean
 ---@field Timestamp System.DateTime | nil
 ---@overload fun(): Example.Mapping.NullableSamples
 CS.Example.Mapping.NullableSamples = {}
@@ -156,47 +156,47 @@ CS.Example.Mapping.NullableSamples = {}
 ---@return Example.Mapping.NullableSamples
 function CS.Example.Mapping.NullableSamples.__new() end
 
----@class Example.Mapping.PrimitiveSamples
----@field Flag boolean
----@field SByteValue integer
----@field Int16Value integer
----@field Int32Value integer
----@field Int64Value integer
----@field ByteValue integer
----@field UInt16Value integer
----@field UInt32Value integer
----@field UInt64Value integer
----@field SingleValue number
----@field DoubleValue number
----@field DecimalValue number
----@field CharValue string
----@field Text string
----@field Builder string
----@field Pointer integer
----@field UnsignedPointer integer
----@field Payload userdata
+---@class Example.Mapping.PrimitiveSamples: System.Object
+---@field Flag System.Boolean
+---@field SByteValue System.SByte
+---@field Int16Value System.Int16
+---@field Int32Value System.Int32
+---@field Int64Value System.Int64
+---@field ByteValue System.Byte
+---@field UInt16Value System.UInt16
+---@field UInt32Value System.UInt32
+---@field UInt64Value System.UInt64
+---@field SingleValue System.Single
+---@field DoubleValue System.Double
+---@field DecimalValue System.Decimal
+---@field CharValue System.Char
+---@field Text System.String
+---@field Builder System.Text.StringBuilder
+---@field Pointer System.IntPtr
+---@field UnsignedPointer System.UIntPtr
+---@field Payload System.Object
 ---@overload fun(): Example.Mapping.PrimitiveSamples
 CS.Example.Mapping.PrimitiveSamples = {}
 
 ---@return Example.Mapping.PrimitiveSamples
 function CS.Example.Mapping.PrimitiveSamples.__new() end
 
----@class Example.Mapping.CustomCollection
----@field private _items System.Collections.Generic.List<string>
----@field [integer] string
+---@class Example.Mapping.CustomCollection: System.Object
+---@field private _items System.Collections.Generic.List<System.String>
+---@field [System.Int32] System.String
 ---@overload fun(): Example.Mapping.CustomCollection
 CS.Example.Mapping.CustomCollection = {}
 
----@param value string
+---@param value System.String
 function CS.Example.Mapping.CustomCollection.Add(value) end
 
 ---@return Example.Mapping.CustomCollection
 function CS.Example.Mapping.CustomCollection.__new() end
 
----@class Example.Mapping.GenericHolder
----@field Payload userdata
----@field Matrix System.Collections.Generic.List<System.Collections.Generic.List<integer>>
----@field Buckets System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<integer>>
+---@class Example.Mapping.GenericHolder: System.Object
+---@field Payload System.Object
+---@field Matrix System.Collections.Generic.List<System.Collections.Generic.List<System.Int32>>
+---@field Buckets System.Collections.Generic.Dictionary<System.String, System.Collections.Generic.List<System.Int32>>
 ---@field Custom Example.Mapping.CustomCollection
 ---@overload fun(): Example.Mapping.GenericHolder
 CS.Example.Mapping.GenericHolder = {}

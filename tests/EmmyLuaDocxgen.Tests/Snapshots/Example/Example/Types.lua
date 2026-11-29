@@ -2,35 +2,35 @@
 --- Auto-generated from Example
 --- Namespace: Example.Types
 
----@class Example.Types.SealedEnemy
----@field Name string
----@field Bounty integer
----@overload fun(name: string): Example.Types.SealedEnemy
+---@class Example.Types.SealedEnemy: System.Object
+---@field Name System.String
+---@field Bounty System.Int32
+---@overload fun(name: System.String): Example.Types.SealedEnemy
 CS.Example.Types.SealedEnemy = {}
 
 function CS.Example.Types.SealedEnemy.Flee() end
 
----@param name string
+---@param name System.String
 ---@return Example.Types.SealedEnemy
 function CS.Example.Types.SealedEnemy.__new(name) end
 
----@class Example.Types.AbstractUnit
----@field Armor integer
----@field Role string
+---@class Example.Types.AbstractUnit: System.Object
+---@field Armor System.Int32
+---@field Role System.String
 CS.Example.Types.AbstractUnit = {}
 
 ---@nodiscard
----@return integer
+---@return System.Int32
 function CS.Example.Types.AbstractUnit.Power() end
 
 function CS.Example.Types.AbstractUnit.Boost() end
 
 ---@class Example.Types.LegacyException: System.Exception
----@field Code integer
----@overload fun(message: string): Example.Types.LegacyException
+---@field Code System.Int32
+---@overload fun(message: System.String): Example.Types.LegacyException
 CS.Example.Types.LegacyException = {}
 
----@param message string
+---@param message System.String
 ---@return Example.Types.LegacyException
 function CS.Example.Types.LegacyException.__new(message) end
 
@@ -38,43 +38,43 @@ function CS.Example.Types.LegacyException.__new(message) end
 CS.Example.Types.IReadable = {}
 
 ---@nodiscard
----@return string
+---@return System.String
 function CS.Example.Types.IReadable.Read() end
 
 ---@class Example.Types.IWritable
 CS.Example.Types.IWritable = {}
 
----@param value string
+---@param value System.String
 function CS.Example.Types.IWritable.Write(value) end
 
 ---@class Example.Types.IDuplex: Example.Types.IReadable, Example.Types.IWritable
----@field IsOpen boolean
+---@field IsOpen System.Boolean
 CS.Example.Types.IDuplex = {}
 
----@class Example.Types.DuplexStream: Example.Types.IDuplex, Example.Types.IReadable, Example.Types.IWritable
----@field IsOpen boolean
+---@class Example.Types.DuplexStream: System.Object, Example.Types.IDuplex, Example.Types.IReadable, Example.Types.IWritable
+---@field IsOpen System.Boolean
 ---@overload fun(): Example.Types.DuplexStream
 CS.Example.Types.DuplexStream = {}
 
 ---@nodiscard
----@return string
+---@return System.String
 function CS.Example.Types.DuplexStream.Read() end
 
----@param value string
+---@param value System.String
 function CS.Example.Types.DuplexStream.Write(value) end
 
 ---@return Example.Types.DuplexStream
 function CS.Example.Types.DuplexStream.__new() end
 
----@class Example.Types.NoPublicCtor
----@field Tag string
+---@class Example.Types.NoPublicCtor: System.Object
+---@field Tag System.String
 CS.Example.Types.NoPublicCtor = {}
 
 ---@nodiscard
 ---@return Example.Types.NoPublicCtor
 function CS.Example.Types.NoPublicCtor.Create() end
 
----@class Example.Types.Box<T>
+---@class Example.Types.Box<T>: System.Object
 ---@field Value T
 ---@overload fun(generic0: userdata, value: T): Example.Types.Box<T>
 CS.Example.Types.Box = {}
@@ -90,23 +90,23 @@ function CS.Example.Types.Box.Unwrap() end
 ---@return Example.Types.Box<T>
 function CS.Example.Types.Box.__new(generic0, value) end
 
----@class Example.Types.IntBox: Example.Types.Box<integer>
----@field Doubled integer
----@overload fun(value: integer): Example.Types.IntBox
+---@class Example.Types.IntBox: Example.Types.Box<System.Int32>
+---@field Doubled System.Int32
+---@overload fun(value: System.Int32): Example.Types.IntBox
 CS.Example.Types.IntBox = {}
 
----@param value integer
+---@param value System.Int32
 ---@return Example.Types.IntBox
 function CS.Example.Types.IntBox.__new(value) end
 
----@class Example.Types.UnitRegistry
----@field Count integer
----@field DefaultName string
+---@class Example.Types.UnitRegistry: System.Object
+---@field Count System.Int32
+---@field DefaultName System.String
 CS.Example.Types.UnitRegistry = {}
 
 function CS.Example.Types.UnitRegistry.Register() end
 
----@class Example.Types.GenericBox<T>
+---@class Example.Types.GenericBox<T>: System.Object
 ---@field Value T
 ---@overload fun(generic0: userdata): Example.Types.GenericBox<T>
 CS.Example.Types.GenericBox = {}
@@ -117,7 +117,7 @@ CS.Example.Types.GenericBox = {}
 function CS.Example.Types.GenericBox.__new(generic0) end
 
 ---@class Example.Types.IRepository<T>
----@field Count integer
+---@field Count System.Int32
 CS.Example.Types.IRepository = {}
 
 ---@generic T
@@ -126,7 +126,7 @@ function CS.Example.Types.IRepository.Add(value) end
 
 ---@nodiscard
 ---@generic T
----@param index integer
+---@param index System.Int32
 ---@return T
 function CS.Example.Types.IRepository.Get(index) end
 
@@ -136,11 +136,11 @@ CS.Example.Types.IReadOnlyRepository = {}
 ---@nodiscard
 ---@generic T
 ---@param value T
----@return boolean
+---@return System.Boolean
 function CS.Example.Types.IReadOnlyRepository.Contains(value) end
 
----@class Example.Types.Repository<T>: Example.Types.IReadOnlyRepository<T>, Example.Types.IRepository<T>
----@field Count integer
+---@class Example.Types.Repository<T>: System.Object, Example.Types.IReadOnlyRepository<T>, Example.Types.IRepository<T>
+---@field Count System.Int32
 ---@field private _items System.Collections.Generic.List<T>
 ---@overload fun(generic0: userdata): Example.Types.Repository<T>
 CS.Example.Types.Repository = {}
@@ -151,14 +151,14 @@ function CS.Example.Types.Repository.Add(value) end
 
 ---@nodiscard
 ---@generic T
----@param index integer
+---@param index System.Int32
 ---@return T
 function CS.Example.Types.Repository.Get(index) end
 
 ---@nodiscard
 ---@generic T
 ---@param value T
----@return boolean
+---@return System.Boolean
 function CS.Example.Types.Repository.Contains(value) end
 
 ---@nodiscard
@@ -172,7 +172,7 @@ function CS.Example.Types.Repository.Empty(generic0) end
 ---@return Example.Types.Repository<T>
 function CS.Example.Types.Repository.__new(generic0) end
 
----@class Example.Types.Pair<TKey, TValue>
+---@class Example.Types.Pair<TKey, TValue>: System.Object
 ---@field Key TKey
 ---@field Value TValue
 ---@overload fun(generic0: userdata, generic1: userdata, key: TKey, value: TValue): Example.Types.Pair<TKey, TValue>
@@ -203,7 +203,7 @@ function CS.Example.Types.Pair.Create(generic0, generic1, key, value) end
 ---@return Example.Types.Pair<TKey, TValue>
 function CS.Example.Types.Pair.__new(generic0, generic1, key, value) end
 
----@class Example.Types.GenericMeter<T>
+---@class Example.Types.GenericMeter<T>: System.ValueType
 ---@field Value T
 ---@overload fun(generic0: userdata, value: T): Example.Types.GenericMeter<T>
 CS.Example.Types.GenericMeter = {}
@@ -221,7 +221,7 @@ function CS.Example.Types.GenericMeter.Of(generic0, value) end
 ---@return Example.Types.GenericMeter<T>
 function CS.Example.Types.GenericMeter.__new(generic0, value) end
 
----@class Example.Types.NestedGenericOuter<TOuter>
+---@class Example.Types.NestedGenericOuter<TOuter>: System.Object
 ---@overload fun(generic0: userdata): Example.Types.NestedGenericOuter<TOuter>
 CS.Example.Types.NestedGenericOuter = {}
 
@@ -230,7 +230,7 @@ CS.Example.Types.NestedGenericOuter = {}
 ---@return Example.Types.NestedGenericOuter<TOuter>
 function CS.Example.Types.NestedGenericOuter.__new(generic0) end
 
----@class Example.Types.NestedGenericOuter.Inner<TOuter, TInner>
+---@class Example.Types.NestedGenericOuter.Inner<TOuter, TInner>: System.Object
 ---@field OuterValue TOuter
 ---@field InnerValue TInner
 ---@overload fun(generic0: userdata, generic1: userdata): Example.Types.NestedGenericOuter.Inner<TOuter, TInner>

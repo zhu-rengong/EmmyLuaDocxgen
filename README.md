@@ -12,7 +12,7 @@ Loads C# assemblies and converts their types into [EmmyLua](https://emmylua.gith
 
 ### Type declarations
 
-- `@class name<T>: base<T>, interface<T>, ...`: Classes, interfaces and structs; generic parameters and generic base types are supported. Only base types other than `System.Object`/`System.ValueType`, plus interfaces declared in the same assembly, are kept
+- `@class name<T>: base<T>, interface<T>, ...`: Classes, interfaces and structs; generic parameters and generic base types are supported. Base classes (including `System.Object` and `System.ValueType`) and interfaces declared in the same assembly are kept; `System.Enum`, `System.Delegate` and `System.MulticastDelegate` are omitted
 - `@enum name`: Enums, mapped as a table of constant members
 - `@alias name<T> fun(...)`: Delegate types; generic delegates produce aliases with generic parameters
 - `@operator`: Operator overloads, supports `add`, `sub`, `mul`, `div`, `unm`
@@ -41,11 +41,12 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 ### Type mapping
 
 - `TValue this[TKey idx]`: `{ [TKey]: TValue }`
-- Generic types use their full generic name, for example `List<int>` becomes `System.Collections.Generic.List<integer>` and `Task<int>` becomes `System.Threading.Tasks.Task<integer>`
+- Generic types use their full generic name, for example `List<int>` becomes `System.Collections.Generic.List<System.Int32>` and `Task<int>` becomes `System.Threading.Tasks.Task<System.Int32>`
+- CLR primitives keep their CLR names (`System.Boolean`, `System.SByte`...`System.UInt64`, `System.Single`/`System.Double`/`System.Decimal`, `System.Char`/`System.String`) and their declarations additionally inherit the Lua primitive they map to (`boolean`, `integer`, `number`, `string`), so Lua values stay assignable in the primitive-to-CLR direction
 - External types that are not generated (including `System.DateTime`, `System.Exception`, external generics and generic constraints) receive empty `---@class` stubs in `global.lua`, with generic parameters when needed, so their names resolve; their members remain unknown
 - `Nullable<T>`: `T | nil`
 - Delegate types: `fun(...)`; generic delegate declarations also produce `@alias name<T>`
-- `object` and types without a usable name: `userdata`
+- `object` is emitted as `System.Object`; only pointers, function pointers and types without a usable name fall back to `userdata`
 
 ## Usage
 
@@ -233,7 +234,7 @@ dotnet test
 - Every external type that is not generated receives an empty `---@class` stub in `global.lua`, covering external generics, non-generic types, base classes and generic constraints; stubs are keyed by name and generic parameter count (so `Task` and `Task<T>` coexist), names resolve but their members remain unknown and may produce `undefined-field`; types whose stripped names collide across arities share one Lua name and emit a generation warning; when a generic type inherits from a non-generic type with the same Lua name, that base type is omitted to avoid LuaLS circular-inheritance warnings; fields shared by same-named classes are emitted once to avoid LuaLS duplicate-field warnings; instance methods of generic classes also receive class-generic `@generic` tags so their signatures do not reference undefined type parameters; static and instance methods with the same name are merged into one overload group so LuaLS does not infer the argument limit from a single declaration
 - Only public instance constructors are emitted, so abstract types and types without a public constructor get no `__new`
 - Lua keywords are automatically escaped (e.g., `and` becomes `__and__`)
-- `object` and member types without a usable name fall back to `userdata`
+- Pointer types and member types without a usable name fall back to `userdata`; `object` maps to `System.Object`
 - Compiler-generated members and types are automatically filtered out
 - The first parameter type for operator overloads must be the same as the declaring class
 - Multidimensional indexers are not supported

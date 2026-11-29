@@ -21,8 +21,6 @@ internal sealed class TypeGenerator
 
     private static readonly FrozenSet<string> OmittedBaseTypeNames = new[]
     {
-        "System.Object",
-        "System.ValueType",
         "System.Enum",
         "System.Delegate",
         "System.MulticastDelegate"
@@ -120,6 +118,11 @@ internal sealed class TypeGenerator
             && _typeMapper.GetQualifiedTypeName(baseType) != typeName)
         {
             baseTypes.Add(_typeMapper.MapRequired(baseType));
+        }
+
+        if (_typeMapper.TryGetLuaPrimitiveName(clrType, out string? primitiveName))
+        {
+            baseTypes.Add(new LuaNameType(primitiveName));
         }
 
         foreach (Type interfaceType in clrType.GetInterfaces())
