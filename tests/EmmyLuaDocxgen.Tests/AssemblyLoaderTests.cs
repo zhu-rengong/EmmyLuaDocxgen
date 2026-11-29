@@ -1,3 +1,4 @@
+using System.Reflection;
 using EmmyLuaDocxgen.AssemblyLoading;
 using EmmyLuaDocxgen.Configuration;
 using Microsoft.Extensions.Logging;
@@ -68,6 +69,59 @@ public sealed class AssemblyLoaderTests
         {
             var type = Assert.Single(success.Types);
             Assert.Equal("System.DateTime", type.FullName);
+        }
+    }
+
+    [Fact]
+    public void ResolvesReferencesFromOtherConfiguredDirectories()
+    {
+        var referenceDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var assemblyDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(referenceDirectory);
+        Directory.CreateDirectory(assemblyDirectory);
+
+        try
+        {
+            var referencePath = Path.Combine(referenceDirectory, "Example.dll");
+            var assemblyPath = Path.Combine(assemblyDirectory, "Example.Second.dll");
+            File.Copy(TestPaths.ExampleAssembly, referencePath);
+            File.Copy(TestPaths.SecondExampleAssembly, assemblyPath);
+
+            using var context = AssemblyLoader.CreateMetadataLoadContext(assemblyPath, [referencePath]);
+            var assembly = context.LoadFromAssemblyName(new AssemblyName("Example"));
+
+            Assert.Equal("Example", assembly.GetName().Name);
+        }
+        finally
+        {
+            Directory.Delete(referenceDirectory, recursive: true);
+            Directory.Delete(assemblyDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void DoesNotResolveReferencesOutsideConfiguredDirectories()
+    {
+        var referenceDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var assemblyDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(referenceDirectory);
+        Directory.CreateDirectory(assemblyDirectory);
+
+        try
+        {
+            File.Copy(TestPaths.ExampleAssembly, Path.Combine(referenceDirectory, "Example.dll"));
+            var assemblyPath = Path.Combine(assemblyDirectory, "Example.Second.dll");
+            File.Copy(TestPaths.SecondExampleAssembly, assemblyPath);
+
+            using var context = AssemblyLoader.CreateMetadataLoadContext(assemblyPath, []);
+            Assert.Throws<FileNotFoundException>(() => context.LoadFromAssemblyName(new AssemblyName("Example")));
+        }
+        finally
+        {
+            Directory.Delete(referenceDirectory, recursive: true);
+            Directory.Delete(assemblyDirectory, recursive: true);
         }
     }
 

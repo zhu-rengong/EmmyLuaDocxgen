@@ -20,12 +20,15 @@ internal sealed class DocumentationGenerator
         Directory.CreateDirectory(config.OutputDir);
 
         List<(AssemblyLoadResult.Success Success, AssemblyOptions Options)> loadedAssemblies = [];
+        List<string> referencePaths = config.Assemblies
+            .Select(assembly => AssemblyLoader.ResolveAssemblyPath(assembly.Path))
+            .ToList();
 
         try
         {
             foreach (var assemblyOptions in config.Assemblies)
             {
-                var result = _assemblyLoader.LoadAssembly(assemblyOptions);
+                var result = _assemblyLoader.LoadAssembly(assemblyOptions, referencePaths);
 
                 if (result is AssemblyLoadResult.Success success)
                 {

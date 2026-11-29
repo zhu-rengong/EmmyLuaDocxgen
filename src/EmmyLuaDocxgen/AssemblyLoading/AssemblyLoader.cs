@@ -19,7 +19,7 @@ internal sealed class AssemblyLoader
         _logger = logger;
     }
 
-    public AssemblyLoadResult LoadAssembly(AssemblyOptions config)
+    public AssemblyLoadResult LoadAssembly(AssemblyOptions config, IReadOnlyCollection<string>? referencePaths = null)
     {
         var assemblyPath = ResolveAssemblyPath(config.Path);
         _logger.LogInformation("Loading assembly: {AssemblyPath}", assemblyPath);
@@ -30,11 +30,21 @@ internal sealed class AssemblyLoader
             return AssemblyLoadResult.NotFound;
         }
 
+        referencePaths ??= Array.Empty<string>();
+
+        foreach (var referencePath in referencePaths)
+        {
+            if (!File.Exists(referencePath))
+            {
+                _logger.LogDebug("Reference assembly not found: {ReferencePath}", referencePath);
+            }
+        }
+
         MetadataLoadContext? context = null;
 
         try
         {
-            context = CreateMetadataLoadContext(assemblyPath);
+            context = CreateMetadataLoadContext(assemblyPath, referencePaths);
             var assembly = context.LoadFromAssemblyPath(assemblyPath);
             var types = CollectTypes(assembly, config.Types);
 
@@ -52,29 +62,47 @@ internal sealed class AssemblyLoader
         }
     }
 
-    private static string ResolveAssemblyPath(string path) =>
+    internal static string ResolveAssemblyPath(string path) =>
         path.StartsWith(RuntimePathPrefix, StringComparison.OrdinalIgnoreCase)
             ? Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), path[RuntimePathPrefix.Length..])
             : Path.GetFullPath(path);
 
-    private static MetadataLoadContext CreateMetadataLoadContext(string assemblyPath)
+    internal static MetadataLoadContext CreateMetadataLoadContext(string assemblyPath, IReadOnlyCollection<string> referencePaths)
     {
-        var assemblyDirectory = Path.GetDirectoryName(assemblyPath)!;
         var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var runtimeAssembly in Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*.dll"))
+        AddAssemblyDirectory(paths, RuntimeEnvironment.GetRuntimeDirectory());
+
+        foreach (string referencePath in referencePaths)
         {
-            paths[Path.GetFileName(runtimeAssembly)] = runtimeAssembly;
+            AddAssemblyDirectory(paths, Path.GetDirectoryName(referencePath)!);
         }
 
-        foreach (var localAssembly in Directory.GetFiles(assemblyDirectory, "*.dll"))
+        foreach (string referencePath in referencePaths)
         {
-            paths[Path.GetFileName(localAssembly)] = localAssembly;
+            if (File.Exists(referencePath))
+            {
+                paths[Path.GetFileName(referencePath)] = referencePath;
+            }
         }
 
+        AddAssemblyDirectory(paths, Path.GetDirectoryName(assemblyPath)!);
         paths[Path.GetFileName(assemblyPath)] = assemblyPath;
 
         return new MetadataLoadContext(new PathAssemblyResolver(paths.Values));
+    }
+
+    private static void AddAssemblyDirectory(IDictionary<string, string> paths, string directory)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return;
+        }
+
+        foreach (var assemblyPath in Directory.GetFiles(directory, "*.dll"))
+        {
+            paths[Path.GetFileName(assemblyPath)] = assemblyPath;
+        }
     }
 
     private List<Type> CollectTypes(Assembly assembly, List<string> typeFilters)
