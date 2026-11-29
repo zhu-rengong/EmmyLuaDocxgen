@@ -106,7 +106,9 @@ internal static class SignatureBuilder
 
         if (selectedConstraint is not null)
         {
-            return typeMapper.MapRequired(selectedConstraint);
+            return selectedConstraint.ContainsGenericParameters
+                ? null
+                : typeMapper.MapRequired(selectedConstraint);
         }
 
         if (genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.ReferenceTypeConstraint))

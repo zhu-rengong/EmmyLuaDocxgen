@@ -476,6 +476,17 @@ public sealed class LuaSourcePrinterTests
     }
 
     [Fact]
+    public void OmitsSelfReferentialGenericConstraints()
+    {
+        var generator = new TypeGenerator(new TypeMapper(), includeNonPublic: false);
+
+        var luaClass = Assert.IsType<LuaClass>(generator.GenerateFromReflection(typeof(SelfConstrained)));
+        var method = Assert.Single(luaClass.Methods, candidate => candidate.Name == "Echo");
+
+        Assert.Null(Assert.Single(method.GenericParameters).Constraint);
+    }
+
+    [Fact]
     public void MergesStaticAndInstanceMethodsWithSameName()
     {
         var generator = new TypeGenerator(new TypeMapper(), includeNonPublic: false);
@@ -581,5 +592,11 @@ public sealed class LuaSourcePrinterTests
         public static bool Equals(StaticInstanceSample left, StaticInstanceSample right) => false;
 
         public bool Equals(StaticInstanceSample other) => false;
+    }
+
+    private sealed class SelfConstrained
+    {
+        public static T Echo<T>(T value)
+            where T : IComparable<T> => value;
     }
 }
