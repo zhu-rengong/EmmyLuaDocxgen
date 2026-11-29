@@ -130,15 +130,38 @@ output/
 │   └── System/
 │       └── Collections/
 │           └── Generic.lua
+├── System.Collections.Concurrent/
+│   └── System/
+│       └── Collections/
+│           └── Concurrent.lua
+├── System.ComponentModel/
+│   └── System.lua
+├── System.Console/
+│   └── System.lua
 ├── System.Private.CoreLib/
 │   ├── System.lua
 │   └── System/
+│       ├── Collections.lua
 │       ├── Collections/
-│       │   └── Generic.lua
+│       │   ├── Concurrent.lua
+│       │   ├── Generic.lua
+│       │   └── ObjectModel.lua
+│       ├── Diagnostics.lua
+│       ├── IO.lua
+│       ├── Numerics.lua
+│       ├── Reflection.lua
+│       ├── Runtime/
+│       │   └── CompilerServices.lua
+│       ├── Text.lua
+│       ├── Threading.lua
 │       └── Threading/
 │           └── Tasks.lua
 ├── System.Private.Uri/
 │   └── System.lua
+├── System.Text.RegularExpressions/
+│   └── System/
+│       └── Text/
+│           └── RegularExpressions.lua
 └── global.lua
 ```
 
@@ -150,7 +173,7 @@ output/
 
 ### 4. 试用内置示例
 
-仓库提供两个示例类库（`Example/` 与 `Example.Second/`）、常见 BCL 类型（通过 `runtime:` 路径加载的 `System.Private.CoreLib`、`System.Collections`、`System.Private.Uri`）以及可直接使用的 `config.jsonc`：
+仓库提供两个示例类库（`Example/` 与 `Example.Second/`）、一大批常见 BCL 类型（通过 `runtime:` 路径加载的 `System.Private.CoreLib`、`System.Collections`、`System.Collections.Concurrent`、`System.ComponentModel`、`System.Console`、`System.Private.Uri`、`System.Text.RegularExpressions`）以及可直接使用的 `config.jsonc`：
 
 ```bash
 # 1) 构建两个示例类库

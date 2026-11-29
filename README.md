@@ -130,15 +130,38 @@ output/
 │   └── System/
 │       └── Collections/
 │           └── Generic.lua
+├── System.Collections.Concurrent/
+│   └── System/
+│       └── Collections/
+│           └── Concurrent.lua
+├── System.ComponentModel/
+│   └── System.lua
+├── System.Console/
+│   └── System.lua
 ├── System.Private.CoreLib/
 │   ├── System.lua
 │   └── System/
+│       ├── Collections.lua
 │       ├── Collections/
-│       │   └── Generic.lua
+│       │   ├── Concurrent.lua
+│       │   ├── Generic.lua
+│       │   └── ObjectModel.lua
+│       ├── Diagnostics.lua
+│       ├── IO.lua
+│       ├── Numerics.lua
+│       ├── Reflection.lua
+│       ├── Runtime/
+│       │   └── CompilerServices.lua
+│       ├── Text.lua
+│       ├── Threading.lua
 │       └── Threading/
 │           └── Tasks.lua
 ├── System.Private.Uri/
 │   └── System.lua
+├── System.Text.RegularExpressions/
+│   └── System/
+│       └── Text/
+│           └── RegularExpressions.lua
 └── global.lua
 ```
 
@@ -150,7 +173,7 @@ output/
 
 ### 4. Try the bundled example
 
-The repository ships with two sample assemblies (`Example/` and `Example.Second/`), common BCL types loaded through `runtime:` paths (`System.Private.CoreLib`, `System.Collections`, `System.Private.Uri`), and a ready-to-use `config.jsonc`:
+The repository ships with two sample assemblies (`Example/` and `Example.Second/`), a broad set of common BCL types loaded through `runtime:` paths (`System.Private.CoreLib`, `System.Collections`, `System.Collections.Concurrent`, `System.ComponentModel`, `System.Console`, `System.Private.Uri`, `System.Text.RegularExpressions`), and a ready-to-use `config.jsonc`:
 
 ```bash
 # 1) Build both sample assemblies
