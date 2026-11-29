@@ -476,6 +476,18 @@ public sealed class LuaSourcePrinterTests
     }
 
     [Fact]
+    public void MergesStaticAndInstanceMethodsWithSameName()
+    {
+        var generator = new TypeGenerator(new TypeMapper(), includeNonPublic: false);
+
+        var luaClass = Assert.IsType<LuaClass>(generator.GenerateFromReflection(typeof(StaticInstanceSample)));
+        var method = Assert.Single(luaClass.Methods, candidate => candidate.Name == "Equals");
+
+        Assert.Single(method.Overloads);
+        Assert.Equal(2, method.Overloads[0].Parameters.Count);
+    }
+
+    [Fact]
     public void OmitsNonPublicMembersWhenRequested()
     {
         var generator = new TypeGenerator(new TypeMapper(), includeNonPublic: false);
@@ -562,5 +574,12 @@ public sealed class LuaSourcePrinterTests
         private void PrivateMethod()
         {
         }
+    }
+
+    private sealed class StaticInstanceSample
+    {
+        public static bool Equals(StaticInstanceSample left, StaticInstanceSample right) => false;
+
+        public bool Equals(StaticInstanceSample other) => false;
     }
 }

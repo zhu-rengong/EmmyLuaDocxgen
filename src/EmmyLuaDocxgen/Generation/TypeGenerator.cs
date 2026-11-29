@@ -261,7 +261,6 @@ internal sealed class TypeGenerator
             {
                 Name = TypeHelper.GetSimpleMemberName(method),
                 AccessModifier = method.AccessModifierMappingToLua(),
-                IsStatic = method.IsStatic,
                 IsAsync = TypeHelper.IsAsyncMethod(method)
             });
 
@@ -291,7 +290,10 @@ internal sealed class TypeGenerator
             };
 
             luaMethod.Overloads.AddRange(overloads.Skip(1).Select(overloadMethod => new LuaFunctionType(
-                SignatureBuilder.GenerateParameters(overloadMethod, _typeMapper, leadingGenericCount),
+                SignatureBuilder.GenerateParameters(
+                    overloadMethod,
+                    _typeMapper,
+                    overloadMethod.IsStatic ? genericParameters.Count : 0),
                 SignatureBuilder.GenerateReturnTypes(overloadMethod, _typeMapper))));
 
             luaClass.Methods.Add(luaMethod);
