@@ -37,18 +37,12 @@ internal sealed class DocumentationGenerator
                 .SelectMany(success => success.Types)
                 .Select(TypeHelper.GetQualifiedTypeName)
                 .ToHashSet(StringComparer.Ordinal);
-            var collidingTypeNames = loadedAssemblies
-                .SelectMany(success => success.Types)
-                .GroupBy(TypeHelper.GetQualifiedTypeName, StringComparer.Ordinal)
-                .Where(group => group.Select(GetGenericArity).Distinct().Count() > 1)
-                .Select(group => group.Key)
-                .ToHashSet(StringComparer.Ordinal);
             var externalTypes = new ExternalTypeRegistry(documentedTypeNames);
 
             foreach (var success in loadedAssemblies)
             {
                 var typeMapper = new TypeMapper(externalTypes);
-                var typeGenerator = new TypeGenerator(typeMapper, collidingTypeNames);
+                var typeGenerator = new TypeGenerator(typeMapper);
 
                 await _fileWriter.WriteLuaFilesAsync(success.AssemblyName, success.Types, config.OutputDir, typeGenerator, cancellationToken);
             }
@@ -65,7 +59,4 @@ internal sealed class DocumentationGenerator
     }
 
     public IReadOnlyCollection<string> GetGeneratedFiles() => _fileWriter.GetGeneratedFiles();
-
-    private static int GetGenericArity(Type type) =>
-        type.IsEnum ? 0 : type.IsGenericType ? type.GetGenericArguments().Length : 0;
 }

@@ -76,6 +76,7 @@ function CS.Example.Types.NoPublicCtor.Create() end
 CS.Example.Types.Box = {}
 
 ---@nodiscard
+---@generic T
 ---@return T
 function CS.Example.Types.Box.Unwrap() end
 
@@ -113,10 +114,12 @@ function CS.Example.Types.GenericBox.__new(generic0) end
 ---@field Count integer
 CS.Example.Types.IRepository = {}
 
+---@generic T
 ---@param value T
 function CS.Example.Types.IRepository.Add(value) end
 
 ---@nodiscard
+---@generic T
 ---@param index integer
 ---@return T
 function CS.Example.Types.IRepository.Get(index) end
@@ -125,6 +128,7 @@ function CS.Example.Types.IRepository.Get(index) end
 CS.Example.Types.IReadOnlyRepository = {}
 
 ---@nodiscard
+---@generic T
 ---@param value T
 ---@return boolean
 function CS.Example.Types.IReadOnlyRepository.Contains(value) end
@@ -134,15 +138,18 @@ function CS.Example.Types.IReadOnlyRepository.Contains(value) end
 ---@field private _items System.Collections.Generic.List<T>
 CS.Example.Types.Repository = {}
 
+---@generic T
 ---@param value T
 function CS.Example.Types.Repository.Add(value) end
 
 ---@nodiscard
+---@generic T
 ---@param index integer
 ---@return T
 function CS.Example.Types.Repository.Get(index) end
 
 ---@nodiscard
+---@generic T
 ---@param value T
 ---@return boolean
 function CS.Example.Types.Repository.Contains(value) end
@@ -164,6 +171,8 @@ function CS.Example.Types.Repository.__new(generic0) end
 CS.Example.Types.Pair = {}
 
 ---@nodiscard
+---@generic TKey
+---@generic TValue
 ---@return Example.Types.Pair<TValue, TKey>
 function CS.Example.Types.Pair.Swap() end
 

@@ -28,13 +28,11 @@ internal sealed class TypeGenerator
         "System.MulticastDelegate"
     }.ToFrozenSet(StringComparer.Ordinal);
 
-    private readonly IReadOnlySet<string> _collidingTypeNames;
     private readonly TypeMapper _typeMapper;
 
-    public TypeGenerator(TypeMapper typeMapper, IReadOnlySet<string>? collidingTypeNames = null)
+    public TypeGenerator(TypeMapper typeMapper)
     {
         _typeMapper = typeMapper;
-        _collidingTypeNames = collidingTypeNames ?? new HashSet<string>(StringComparer.Ordinal);
     }
 
     public LuaType GenerateFromReflection(Type type) => type switch
@@ -271,7 +269,7 @@ internal sealed class TypeGenerator
 
             MethodInfo primaryMethod = overloads[0];
             IReadOnlyList<LuaGenericParameter> genericParameters =
-                primaryMethod.IsStatic || _collidingTypeNames.Contains(luaClass.Name)
+                primaryMethod.IsStatic || clrType.IsGenericType
                     ? GenerateClassGenericParameters(clrType)
                     : [];
             int leadingGenericCount = primaryMethod.IsStatic ? genericParameters.Count : 0;
@@ -306,7 +304,7 @@ internal sealed class TypeGenerator
         foreach (MethodInfo method in genericMethods)
         {
             List<LuaGenericParameter> methodGenericParameters = SignatureBuilder.GenerateGenericParameters(method, _typeMapper);
-            List<LuaGenericParameter> genericParameters = method.IsStatic || _collidingTypeNames.Contains(luaClass.Name)
+            List<LuaGenericParameter> genericParameters = method.IsStatic || clrType.IsGenericType
                 ? [.. GenerateClassGenericParameters(clrType), .. methodGenericParameters]
                 : methodGenericParameters;
             int leadingGenericCount = method.IsStatic ? genericParameters.Count : methodGenericParameters.Count;

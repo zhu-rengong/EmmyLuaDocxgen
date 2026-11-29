@@ -464,11 +464,9 @@ public sealed class LuaSourcePrinterTests
     }
 
     [Fact]
-    public void AddsClassGenericTagsToInstanceMethodsForCollidingArity()
+    public void AddsClassGenericTagsToGenericClassInstanceMethods()
     {
-        var mapper = new TypeMapper();
-        string typeName = mapper.GetQualifiedTypeName(typeof(CollidingBase<>));
-        var generator = new TypeGenerator(mapper, new HashSet<string>([typeName]));
+        var generator = new TypeGenerator(new TypeMapper());
 
         var luaClass = Assert.IsType<LuaClass>(generator.GenerateFromReflection(typeof(CollidingBase<>)));
         var method = Assert.Single(luaClass.Methods, candidate => candidate.Name == "Echo");

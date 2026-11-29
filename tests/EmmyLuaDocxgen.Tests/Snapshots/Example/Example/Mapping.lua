@@ -98,6 +98,7 @@ function CS.Example.Mapping.GenericSamples.__new() end
 CS.Example.Mapping.GenericContainer = {}
 
 ---@nodiscard
+---@generic T
 ---@return T
 function CS.Example.Mapping.GenericContainer.Unwrap() end
 
@@ -115,6 +116,7 @@ function CS.Example.Mapping.GenericContainer.Create(generic0, value) end
 function CS.Example.Mapping.GenericContainer.Count(generic0) end
 
 ---@nodiscard
+---@generic T
 ---@generic TValue
 ---@param generic0 userdata
 ---@param value TValue
