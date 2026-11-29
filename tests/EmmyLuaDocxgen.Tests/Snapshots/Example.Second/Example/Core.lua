@@ -5,6 +5,7 @@
 ---@class Example.Core.SharedMarker
 ---@field Label string
 ---@field Weight integer
+---@overload fun(label: string): Example.Core.SharedMarker
 CS.Example.Core.SharedMarker = {}
 
 ---@param label string

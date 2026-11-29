@@ -15,6 +15,8 @@
 ---@field private _shield integer
 ---@field private _level integer
 ---@field OnHit fun(sender: Example.Battle.BattleEntity, type: Example.Battle.DamageType, amount: integer)
+---@overload fun(): Example.Battle.BattleEntity
+---@overload fun(id: integer, name: string): Example.Battle.BattleEntity
 CS.Example.Battle.BattleEntity = {}
 
 ---@nodiscard
@@ -77,6 +79,8 @@ function CS.Example.Battle.BattleEntity.__new() end
 ---@field private _turn integer
 ---@field [integer] Example.Battle.BattleEntity
 ---@field [string] Example.Battle.BattleEntity
+---@overload fun(): Example.Battle.BattleField
+---@overload fun(name: string, ...: Example.Battle.BattleEntity): Example.Battle.BattleField
 CS.Example.Battle.BattleField = {}
 
 ---@param entity Example.Battle.BattleEntity

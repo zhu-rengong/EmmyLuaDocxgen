@@ -12,6 +12,8 @@ CS.Example.Second.ToolKind = {
 ---@field Name string
 ---@field Tools Example.Second.ToolKind[]
 ---@field Current Example.Second.ToolKind
+---@overload fun(): Example.Second.Toolbox
+---@overload fun(name: string, ...: Example.Second.ToolKind): Example.Second.Toolbox
 CS.Example.Second.Toolbox = {}
 
 ---@param tool Example.Second.ToolKind

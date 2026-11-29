@@ -22,6 +22,7 @@
 ---@field Factory fun(): integer
 ---@field Converter fun(value: integer): string
 ---@field Callback fun(value: integer): integer
+---@overload fun(): Example.Delegates.DelegateHolder
 CS.Example.Delegates.DelegateHolder = {}
 
 ---@return Example.Delegates.DelegateHolder

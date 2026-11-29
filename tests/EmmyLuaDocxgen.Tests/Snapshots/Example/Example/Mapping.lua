@@ -9,6 +9,7 @@
 ---@field Lines string[][]
 ---@field Filters (fun(entity: Example.Core.IEntity, minLevel?: integer): boolean)[]
 ---@field Groups System.Collections.Generic.List<integer>[]
+---@overload fun(): Example.Mapping.ArraySamples
 CS.Example.Mapping.ArraySamples = {}
 
 ---@return Example.Mapping.ArraySamples
@@ -25,6 +26,7 @@ function CS.Example.Mapping.ArraySamples.__new() end
 ---@field Cursor System.Collections.Generic.IEnumerator<integer>
 ---@field Pair System.Collections.Generic.KeyValuePair<string, integer>
 ---@field Entry System.ValueTuple<integer, string>
+---@overload fun(): Example.Mapping.CollectionSamples
 CS.Example.Mapping.CollectionSamples = {}
 
 ---@return Example.Mapping.CollectionSamples
@@ -37,12 +39,14 @@ function CS.Example.Mapping.CollectionSamples.__new() end
 ---@field Id System.Guid
 ---@field Location System.Uri
 ---@field ApiVersion System.Version
+---@overload fun(): Example.Mapping.ExternalTypeSamples
 CS.Example.Mapping.ExternalTypeSamples = {}
 
 ---@return Example.Mapping.ExternalTypeSamples
 function CS.Example.Mapping.ExternalTypeSamples.__new() end
 
 ---@class Example.Mapping.GenericSamples
+---@overload fun(): Example.Mapping.GenericSamples
 CS.Example.Mapping.GenericSamples = {}
 
 ---@nodiscard
@@ -95,6 +99,7 @@ function CS.Example.Mapping.GenericSamples.__new() end
 ---@class Example.Mapping.GenericContainer<T>
 ---@field Value T
 ---@field Default T
+---@overload fun(generic0: userdata, value: T): Example.Mapping.GenericContainer<T>
 CS.Example.Mapping.GenericContainer = {}
 
 ---@nodiscard
@@ -145,6 +150,7 @@ function CS.Example.Mapping.GenericContainer.__new(generic0, value) end
 ---@field Position Example.Core.Vector2Int | nil
 ---@field Filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
 ---@field Timestamp System.DateTime | nil
+---@overload fun(): Example.Mapping.NullableSamples
 CS.Example.Mapping.NullableSamples = {}
 
 ---@return Example.Mapping.NullableSamples
@@ -169,6 +175,7 @@ function CS.Example.Mapping.NullableSamples.__new() end
 ---@field Pointer integer
 ---@field UnsignedPointer integer
 ---@field Payload userdata
+---@overload fun(): Example.Mapping.PrimitiveSamples
 CS.Example.Mapping.PrimitiveSamples = {}
 
 ---@return Example.Mapping.PrimitiveSamples
@@ -177,6 +184,7 @@ function CS.Example.Mapping.PrimitiveSamples.__new() end
 ---@class Example.Mapping.CustomCollection
 ---@field private _items System.Collections.Generic.List<string>
 ---@field [integer] string
+---@overload fun(): Example.Mapping.CustomCollection
 CS.Example.Mapping.CustomCollection = {}
 
 ---@param value string
@@ -190,6 +198,7 @@ function CS.Example.Mapping.CustomCollection.__new() end
 ---@field Matrix System.Collections.Generic.List<System.Collections.Generic.List<integer>>
 ---@field Buckets System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<integer>>
 ---@field Custom Example.Mapping.CustomCollection
+---@overload fun(): Example.Mapping.GenericHolder
 CS.Example.Mapping.GenericHolder = {}
 
 ---@return Example.Mapping.GenericHolder

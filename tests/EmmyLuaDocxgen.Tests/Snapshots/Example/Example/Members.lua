@@ -3,6 +3,7 @@
 --- Namespace: Example.Members
 
 ---@class Example.Members.AsyncSamples
+---@overload fun(): Example.Members.AsyncSamples
 CS.Example.Members.AsyncSamples = {}
 
 ---@nodiscard
@@ -37,6 +38,9 @@ function CS.Example.Members.AsyncSamples.__new() end
 ---@field Id integer
 ---@field Name string
 ---@field Tags string[]
+---@overload fun(): Example.Members.ConstructorSamples
+---@overload fun(id: integer): Example.Members.ConstructorSamples
+---@overload fun(id: integer, name: string, ...: string): Example.Members.ConstructorSamples
 CS.Example.Members.ConstructorSamples = {}
 
 ---@overload fun(id: integer): Example.Members.ConstructorSamples
@@ -63,6 +67,7 @@ CS.Example.Members.ProtectedCtorOnly = {}
 ---@field private ["Example.Core.IEntity.Id"] integer
 ---@field private ["Example.Core.IEntity.Name"] string
 ---@field private ["Example.Core.IEntity.IsAlive"] boolean
+---@overload fun(): Example.Members.ExplicitImplementationSamples
 CS.Example.Members.ExplicitImplementationSamples = {}
 
 ---@private
@@ -97,6 +102,7 @@ CS.Example.Members.FieldKind = {
 ---@field MaxSlots integer
 ---@field Prefix string
 ---@field Empty Example.Members.FieldSamples
+---@overload fun(): Example.Members.FieldSamples
 CS.Example.Members.FieldSamples = {}
 
 function CS.Example.Members.FieldSamples.Fill() end
@@ -110,6 +116,7 @@ function CS.Example.Members.FieldSamples.__new() end
 ---@field [integer] string
 ---@field [string] string
 ---@field [Example.Enums.Priority] string
+---@overload fun(): Example.Members.IndexerSamples
 CS.Example.Members.IndexerSamples = {}
 
 ---@return Example.Members.IndexerSamples
@@ -120,6 +127,7 @@ function CS.Example.Members.IndexerSamples.__new() end
 ---@operator add(Example.Members.OperatorSamples): Example.Members.OperatorSamples
 ---@operator sub(Example.Members.OperatorSamples): Example.Members.OperatorSamples
 ---@operator unm: Example.Members.OperatorSamples
+---@overload fun(value: integer): Example.Members.OperatorSamples
 CS.Example.Members.OperatorSamples = {}
 
 ---@param value integer
@@ -132,6 +140,7 @@ function CS.Example.Members.OperatorSamples.__new(value) end
 ---@operator sub(Example.Members.Meter): Example.Members.Meter
 ---@operator mul(number): Example.Members.Meter
 ---@operator div(number): Example.Members.Meter
+---@overload fun(value: number): Example.Members.Meter
 CS.Example.Members.Meter = {}
 
 ---@param value number
@@ -140,6 +149,7 @@ function CS.Example.Members.Meter.__new(value) end
 
 ---@class Example.Members.OddAdder
 ---@field Value integer
+---@overload fun(value: integer): Example.Members.OddAdder
 CS.Example.Members.OddAdder = {}
 
 ---@param value integer
@@ -160,6 +170,7 @@ CS.Example.Members.PropertyBase = {}
 ---@field Label string
 ---@field Weight integer
 ---@field Doubled integer
+---@overload fun(name: string): Example.Members.PropertySamples
 CS.Example.Members.PropertySamples = {}
 
 function CS.Example.Members.PropertySamples.Increment() end
@@ -174,6 +185,7 @@ function CS.Example.Members.PropertySamples.__new(name) end
 ---@field private _hidden integer
 ---@field protected Guarded integer
 ---@field package Shared integer
+---@overload fun(): Example.Members.VisibilitySamples
 CS.Example.Members.VisibilitySamples = {}
 
 function CS.Example.Members.VisibilitySamples.Touch() end

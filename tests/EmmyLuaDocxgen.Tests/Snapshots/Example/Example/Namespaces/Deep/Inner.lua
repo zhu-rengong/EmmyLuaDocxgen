@@ -14,6 +14,7 @@ CS.Example.Namespaces.Deep.Inner.DeepKind = {
 ---@field Handler fun(kind: Example.Namespaces.Deep.Inner.DeepKind)
 ---@field Kind Example.Namespaces.Deep.Inner.DeepKind
 ---@field Path string
+---@overload fun(): Example.Namespaces.Deep.Inner.DeepType
 CS.Example.Namespaces.Deep.Inner.DeepType = {}
 
 ---@return Example.Namespaces.Deep.Inner.DeepType

@@ -24,12 +24,14 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 | CLR member | Generated shape |
 | --- | --- |
 | Constructor | `function CS.Ns.Type.__new(...) end`, extra signatures via `@overload` |
+| Constructor call | Class declarations get `---@overload fun(...): Ns.Type`, enabling `CS.Ns.Type(...)` fast construction |
 | Method (instance or static) | `function CS.Ns.Type.Method(...) end` |
 | Property / field | `---@field [visibility] Name type` |
 | Indexer | `---@field [keyType] valueType` |
 
 - Supports overloads, `async`, every generic method (including interface-constrained and unconstrained ones), optional parameters, `params` variadic parameters and `out` parameters (moved into `@return`)
 - Constructors and static members of generic classes take the class type arguments as leading `generic0`, `generic1`, ... parameters; instance members rely on the receiver's instantiated type
+- Types with public constructors also get constructor-call `@overload` signatures, so `CS.Ns.Type(...)` is equivalent to `CS.Ns.Type.__new(...)`
 - No `get_`/`set_` accessor stubs are emitted, properties are read and written through their `@field`
 
 ### Annotations

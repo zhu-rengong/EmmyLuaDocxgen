@@ -24,12 +24,14 @@
 | CLR 成员 | 生成形态 |
 | --- | --- |
 | 构造器 | `function CS.Ns.Type.__new(...) end`，重载由 `@overload` 描述 |
+| 构造器调用 | 类声明后追加 `---@overload fun(...): Ns.Type`，支持 `CS.Ns.Type(...)` 快速构造 |
 | 方法（实例或静态） | `function CS.Ns.Type.Method(...) end` |
 | 属性 / 字段 | `---@field [可见性] Name type` |
 | 索引器 | `---@field [keyType] valueType` |
 
 - 支持重载、`async`、全部泛型方法（含接口约束与无约束）、可选参数、`params` 可变参数与 `out` 参数（移入 `@return`）
 - 泛型类的构造器与静态成员把类泛型实参作为前置 `generic0`、`generic1`… 参数；实例成员依赖接收者实例化类型回代类泛型
+- 有公共构造器的类型会在类声明后输出构造调用 `@overload`，`CS.Ns.Type(...)` 与 `CS.Ns.Type.__new(...)` 等价
 - 不再生成 `get_`/`set_` 访问器 stub，属性通过 `@field` 读写
 
 ### 注解覆盖

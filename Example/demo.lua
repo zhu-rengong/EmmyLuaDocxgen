@@ -5,7 +5,7 @@
 --- 生成结果位于 output/，配合仓库根的 .luarc.json 由 LuaLS 自动索引。
 ---
 --- 生成物遵循 MoonSharp/LuaCs 的运行期形态：
----   * 构造器是静态成员 __new
+---   * 构造器是静态成员 __new；静态表也支持 call（等价于 __new）
 ---   * 成员一律用 `.` 调用，与 LuaCs 自身 Lua 代码一致（MoonSharp 也接受 `:`）
 ---   * 属性、索引器是字段形态，委托是函数类型
 ---
@@ -89,7 +89,7 @@ print(Core.GameMath.Lerp(0.0, 1.0))
 print(Core.GameMath.Sum(1, 2, 3))
 
 -- 运算符：Vector2Int 声明了 add/sub/mul/div/unm
-local a = Core.Vector2Int.__new(1, 2)
+local a = Core.Vector2Int(1, 2) -- 静态表 call，等价于 __new
 local b = Core.Vector2Int.__new(3, 4)
 local c = a + b
 local d = -c

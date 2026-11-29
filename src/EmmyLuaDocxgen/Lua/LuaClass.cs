@@ -34,6 +34,12 @@ public sealed record LuaClass : LuaType
         block.AddRange(Indexers);
         block.AddRange(Operators);
 
+        foreach (var constructor in Constructors)
+        {
+            block.Add(new LuaOverloadTag(new LuaFunctionType(constructor.Parameters, constructor.ReturnTypes)));
+            block.AddRange(constructor.Overloads.Select(overload => new LuaOverloadTag(overload)));
+        }
+
         return block;
     }
 }

@@ -14,6 +14,7 @@ CS.GlobalKind = {
 ---@field Name string
 ---@field Kind GlobalKind
 ---@field OnChanged fun(message: string)
+---@overload fun(): GlobalEntity
 CS.GlobalEntity = {}
 
 function CS.GlobalEntity.Raise() end

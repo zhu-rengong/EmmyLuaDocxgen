@@ -37,6 +37,7 @@ CS.Example.Enums.EmptyKind = {}
 
 ---@class Example.Enums.KindContainer
 ---@field Kind Example.Enums.KindContainer.NestedKind
+---@overload fun(): Example.Enums.KindContainer
 CS.Example.Enums.KindContainer = {}
 
 ---@return Example.Enums.KindContainer

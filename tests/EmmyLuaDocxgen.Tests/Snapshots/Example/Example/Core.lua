@@ -98,6 +98,7 @@ function CS.Example.Core.IEntity.TakeDamage(amount) end
 ---@operator mul(integer): Example.Core.Vector2Int
 ---@operator div(integer): Example.Core.Vector2Int
 ---@operator unm: Example.Core.Vector2Int
+---@overload fun(x: integer, y: integer): Example.Core.Vector2Int
 CS.Example.Core.Vector2Int = {}
 
 ---@param x integer
@@ -108,6 +109,7 @@ function CS.Example.Core.Vector2Int.__new(x, y) end
 ---@class Example.Core.Entity.Metadata
 ---@field Version string
 ---@field Empty Example.Core.Entity.Metadata
+---@overload fun(): Example.Core.Entity.Metadata
 CS.Example.Core.Entity.Metadata = {}
 
 ---@return Example.Core.Entity.Metadata

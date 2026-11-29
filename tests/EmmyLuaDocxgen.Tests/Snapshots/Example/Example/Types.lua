@@ -5,6 +5,7 @@
 ---@class Example.Types.SealedEnemy
 ---@field Name string
 ---@field Bounty integer
+---@overload fun(name: string): Example.Types.SealedEnemy
 CS.Example.Types.SealedEnemy = {}
 
 function CS.Example.Types.SealedEnemy.Flee() end
@@ -26,6 +27,7 @@ function CS.Example.Types.AbstractUnit.Boost() end
 
 ---@class Example.Types.LegacyException: System.Exception
 ---@field Code integer
+---@overload fun(message: string): Example.Types.LegacyException
 CS.Example.Types.LegacyException = {}
 
 ---@param message string
@@ -51,6 +53,7 @@ CS.Example.Types.IDuplex = {}
 
 ---@class Example.Types.DuplexStream: Example.Types.IDuplex, Example.Types.IReadable, Example.Types.IWritable
 ---@field IsOpen boolean
+---@overload fun(): Example.Types.DuplexStream
 CS.Example.Types.DuplexStream = {}
 
 ---@nodiscard
@@ -73,6 +76,7 @@ function CS.Example.Types.NoPublicCtor.Create() end
 
 ---@class Example.Types.Box<T>
 ---@field Value T
+---@overload fun(generic0: userdata, value: T): Example.Types.Box<T>
 CS.Example.Types.Box = {}
 
 ---@nodiscard
@@ -88,6 +92,7 @@ function CS.Example.Types.Box.__new(generic0, value) end
 
 ---@class Example.Types.IntBox: Example.Types.Box<integer>
 ---@field Doubled integer
+---@overload fun(value: integer): Example.Types.IntBox
 CS.Example.Types.IntBox = {}
 
 ---@param value integer
@@ -103,6 +108,7 @@ function CS.Example.Types.UnitRegistry.Register() end
 
 ---@class Example.Types.GenericBox<T>
 ---@field Value T
+---@overload fun(generic0: userdata): Example.Types.GenericBox<T>
 CS.Example.Types.GenericBox = {}
 
 ---@generic T
@@ -136,6 +142,7 @@ function CS.Example.Types.IReadOnlyRepository.Contains(value) end
 ---@class Example.Types.Repository<T>: Example.Types.IReadOnlyRepository<T>, Example.Types.IRepository<T>
 ---@field Count integer
 ---@field private _items System.Collections.Generic.List<T>
+---@overload fun(generic0: userdata): Example.Types.Repository<T>
 CS.Example.Types.Repository = {}
 
 ---@generic T
@@ -168,6 +175,7 @@ function CS.Example.Types.Repository.__new(generic0) end
 ---@class Example.Types.Pair<TKey, TValue>
 ---@field Key TKey
 ---@field Value TValue
+---@overload fun(generic0: userdata, generic1: userdata, key: TKey, value: TValue): Example.Types.Pair<TKey, TValue>
 CS.Example.Types.Pair = {}
 
 ---@nodiscard
@@ -197,6 +205,7 @@ function CS.Example.Types.Pair.__new(generic0, generic1, key, value) end
 
 ---@class Example.Types.GenericMeter<T>
 ---@field Value T
+---@overload fun(generic0: userdata, value: T): Example.Types.GenericMeter<T>
 CS.Example.Types.GenericMeter = {}
 
 ---@nodiscard
@@ -213,6 +222,7 @@ function CS.Example.Types.GenericMeter.Of(generic0, value) end
 function CS.Example.Types.GenericMeter.__new(generic0, value) end
 
 ---@class Example.Types.NestedGenericOuter<TOuter>
+---@overload fun(generic0: userdata): Example.Types.NestedGenericOuter<TOuter>
 CS.Example.Types.NestedGenericOuter = {}
 
 ---@generic TOuter
@@ -223,6 +233,7 @@ function CS.Example.Types.NestedGenericOuter.__new(generic0) end
 ---@class Example.Types.NestedGenericOuter.Inner<TOuter, TInner>
 ---@field OuterValue TOuter
 ---@field InnerValue TInner
+---@overload fun(generic0: userdata, generic1: userdata): Example.Types.NestedGenericOuter.Inner<TOuter, TInner>
 CS.Example.Types.NestedGenericOuter.Inner = {}
 
 ---@generic TOuter
