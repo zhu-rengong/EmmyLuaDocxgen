@@ -17,6 +17,8 @@ public sealed class AssemblyOptions
     [Required]
     public string Path { get; set; } = string.Empty;
 
+    public bool IncludeNonPublic { get; set; } = true;
+
     [Required]
     [MinLength(1)]
     public List<string> Types { get; set; } = [];

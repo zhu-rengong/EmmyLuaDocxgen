@@ -78,6 +78,7 @@
 
 - `assemblies` - 要加载的程序集列表，至少一项
   - `path` - DLL 文件路径（相对路径以运行生成器时的当前工作目录为基准）；`runtime:` 前缀表示当前 .NET 运行时目录，例如 `runtime:System.Private.CoreLib.dll`
+  - `includeNonPublic` - 是否包含非公共成员，默认 `true`；BCL 示例配置设为 `false`，只生成 public API
   - `types` - 要生成文档的类型列表，至少一项
     - `"NS1.NS2.ClassName"` - 完整类型名
     - `"NS1.NS2.ClassName+NestedClass"` - 嵌套类型

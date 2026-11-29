@@ -19,7 +19,7 @@ internal sealed class DocumentationGenerator
     {
         Directory.CreateDirectory(config.OutputDir);
 
-        List<AssemblyLoadResult.Success> loadedAssemblies = [];
+        List<(AssemblyLoadResult.Success Success, AssemblyOptions Options)> loadedAssemblies = [];
 
         try
         {
@@ -29,20 +29,20 @@ internal sealed class DocumentationGenerator
 
                 if (result is AssemblyLoadResult.Success success)
                 {
-                    loadedAssemblies.Add(success);
+                    loadedAssemblies.Add((success, assemblyOptions));
                 }
             }
 
             var documentedTypeNames = loadedAssemblies
-                .SelectMany(success => success.Types)
+                .SelectMany(loaded => loaded.Success.Types)
                 .Select(TypeHelper.GetQualifiedTypeName)
                 .ToHashSet(StringComparer.Ordinal);
             var externalTypes = new ExternalTypeRegistry(documentedTypeNames);
 
-            foreach (var success in loadedAssemblies)
+            foreach (var (success, options) in loadedAssemblies)
             {
                 var typeMapper = new TypeMapper(externalTypes);
-                var typeGenerator = new TypeGenerator(typeMapper);
+                var typeGenerator = new TypeGenerator(typeMapper, options.IncludeNonPublic);
 
                 await _fileWriter.WriteLuaFilesAsync(success.AssemblyName, success.Types, config.OutputDir, typeGenerator, cancellationToken);
             }
@@ -51,7 +51,7 @@ internal sealed class DocumentationGenerator
         }
         finally
         {
-            foreach (var success in loadedAssemblies)
+            foreach (var (success, _) in loadedAssemblies)
             {
                 success.Dispose();
             }

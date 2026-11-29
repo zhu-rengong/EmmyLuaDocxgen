@@ -476,6 +476,19 @@ public sealed class LuaSourcePrinterTests
     }
 
     [Fact]
+    public void OmitsNonPublicMembersWhenRequested()
+    {
+        var generator = new TypeGenerator(new TypeMapper(), includeNonPublic: false);
+
+        var luaClass = Assert.IsType<LuaClass>(generator.GenerateFromReflection(typeof(VisibilitySample)));
+
+        Assert.Contains(luaClass.Fields, field => field.Name == "PublicProperty");
+        Assert.DoesNotContain(luaClass.Fields, field => field.Name == "PrivateProperty");
+        Assert.Contains(luaClass.Methods, method => method.Name == "PublicMethod");
+        Assert.DoesNotContain(luaClass.Methods, method => method.Name == "PrivateMethod");
+    }
+
+    [Fact]
     public void DeduplicatesFieldsSharedBySameNamedClasses()
     {
         var plain = new LuaClass
@@ -534,5 +547,20 @@ public sealed class LuaSourcePrinterTests
     private sealed class CollidingBase<T> : CollidingBase
     {
         public T Echo(T value) => value;
+    }
+
+    private sealed class VisibilitySample
+    {
+        public int PublicProperty { get; set; }
+
+        private int PrivateProperty { get; set; }
+
+        public void PublicMethod()
+        {
+        }
+
+        private void PrivateMethod()
+        {
+        }
     }
 }

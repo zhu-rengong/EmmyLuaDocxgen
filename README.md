@@ -78,6 +78,7 @@ Create a JSONC configuration file (see `config.jsonc` at the repository root). C
 
 - `assemblies` - Assemblies to load, at least one entry
   - `path` - Path to the DLL file (relative paths are resolved against the current working directory); the `runtime:` prefix resolves against the current .NET runtime directory, e.g. `runtime:System.Private.CoreLib.dll`
+  - `includeNonPublic` - Whether to include non-public members, defaults to `true`; the BCL sample entries set it to `false` so only public API is generated
   - `types` - Types to generate, at least one filter
     - `"NS1.NS2.ClassName"` - Full type name
     - `"NS1.NS2.ClassName+NestedClass"` - Nested type

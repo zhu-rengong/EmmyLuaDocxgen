@@ -35,6 +35,8 @@
       // .NET 运行时程序集：runtime: 前缀由生成器解析为当前 .NET 运行时目录，跨平台可用。
       // 这里生成常用 BCL 类型，避免它们只作为空类占位；可按项目需要继续增删。
       "path": "runtime:System.Private.CoreLib.dll",
+      // 仅生成 public 成员，避免私有/内部实现污染 BCL 文档与 LuaLS 重载推断。
+      "includeNonPublic": false,
       "types": [
         // 泛型集合
         "System.Collections.Generic.Dictionary`2",
@@ -211,12 +213,14 @@
     {
       // Stack<T> 位于 System.Collections；Uri 位于 System.Private.Uri。
       "path": "runtime:System.Collections.dll",
+      "includeNonPublic": false,
       "types": [
         "System.Collections.Generic.Stack`1",
       ],
     },
     {
       "path": "runtime:System.Collections.Concurrent.dll",
+      "includeNonPublic": false,
       "types": [
         "System.Collections.Concurrent.ConcurrentBag`1",
         "System.Collections.Concurrent.ConcurrentDictionary`2",
@@ -225,24 +229,28 @@
     },
     {
       "path": "runtime:System.ComponentModel.dll",
+      "includeNonPublic": false,
       "types": [
         "System.IServiceProvider",
       ],
     },
     {
       "path": "runtime:System.Console.dll",
+      "includeNonPublic": false,
       "types": [
         "System.Console",
       ],
     },
     {
       "path": "runtime:System.Private.Uri.dll",
+      "includeNonPublic": false,
       "types": [
         "System.Uri",
       ],
     },
     {
       "path": "runtime:System.Text.RegularExpressions.dll",
+      "includeNonPublic": false,
       "types": [
         "System.Text.RegularExpressions.Capture",
         "System.Text.RegularExpressions.Group",

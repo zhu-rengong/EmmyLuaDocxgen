@@ -28,11 +28,15 @@ internal sealed class TypeGenerator
         "System.MulticastDelegate"
     }.ToFrozenSet(StringComparer.Ordinal);
 
+    private readonly BindingFlags _memberBindingFlags;
     private readonly TypeMapper _typeMapper;
 
-    public TypeGenerator(TypeMapper typeMapper)
+    public TypeGenerator(TypeMapper typeMapper, bool includeNonPublic = true)
     {
         _typeMapper = typeMapper;
+        _memberBindingFlags = includeNonPublic
+            ? AllBindingFlags
+            : AllBindingFlags & ~BindingFlags.NonPublic;
     }
 
     public LuaType GenerateFromReflection(Type type) => type switch
@@ -139,7 +143,7 @@ internal sealed class TypeGenerator
     {
         HashSet<string> visitedNames = [];
 
-        foreach (PropertyInfo property in clrType.GetProperties(AllBindingFlags)
+        foreach (PropertyInfo property in clrType.GetProperties(_memberBindingFlags)
                                             .Where(property => property.GetIndexParameters().Length == 0))
         {
             if (TypeHelper.IsCompilerGenerated(property) || visitedNames.Contains(property.Name))
@@ -155,7 +159,7 @@ internal sealed class TypeGenerator
             visitedNames.Add(property.Name);
         }
 
-        foreach (FieldInfo field in clrType.GetFields(AllBindingFlags).OrderBy(field => field.IsStatic))
+        foreach (FieldInfo field in clrType.GetFields(_memberBindingFlags).OrderBy(field => field.IsStatic))
         {
             if (TypeHelper.IsCompilerGenerated(field) || visitedNames.Contains(field.Name))
             {
@@ -175,7 +179,7 @@ internal sealed class TypeGenerator
     {
         HashSet<string> visitedKeys = [];
 
-        foreach (PropertyInfo property in clrType.GetProperties(AllBindingFlags))
+        foreach (PropertyInfo property in clrType.GetProperties(_memberBindingFlags))
         {
             ParameterInfo[] indexParameters = property.GetIndexParameters();
 
@@ -195,7 +199,7 @@ internal sealed class TypeGenerator
 
     private void GenerateOperators(Type clrType, LuaClass luaClass)
     {
-        var methods = clrType.GetMethods(AllBindingFlags)
+        var methods = clrType.GetMethods(_memberBindingFlags)
             .Where(method => method.IsSpecialName
                 && !TypeHelper.IsGenericMethod(method)
                 && !TypeHelper.IsCompilerGenerated(method));
@@ -249,7 +253,7 @@ internal sealed class TypeGenerator
 
     private void GenerateMethods(Type clrType, LuaClass luaClass)
     {
-        var methodGroups = clrType.GetMethods(AllBindingFlags)
+        var methodGroups = clrType.GetMethods(_memberBindingFlags)
             .Where(method => !method.IsSpecialName
                 && !TypeHelper.IsGenericMethod(method)
                 && !TypeHelper.IsCompilerGenerated(method))
@@ -296,7 +300,7 @@ internal sealed class TypeGenerator
 
     private void GenerateGenericMethods(Type clrType, LuaClass luaClass)
     {
-        var genericMethods = clrType.GetMethods(AllBindingFlags)
+        var genericMethods = clrType.GetMethods(_memberBindingFlags)
             .Where(method => !method.IsSpecialName
                 && TypeHelper.IsGenericMethod(method)
                 && !TypeHelper.IsCompilerGenerated(method));
