@@ -1,6 +1,7 @@
 using EmmyLuaDocxgen.AssemblyLoading;
 using EmmyLuaDocxgen.Configuration;
 using EmmyLuaDocxgen.Generation;
+using EmmyLuaDocxgen.Lua.Printing;
 using EmmyLuaDocxgen.Output;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -30,7 +31,7 @@ public sealed class SnapshotTests
 
             var generator = new DocumentationGenerator(
                 new AssemblyLoader(NullLogger<AssemblyLoader>.Instance),
-                new LuaFileWriter(NullLogger<LuaFileWriter>.Instance));
+                new LuaFileWriter(NullLogger<LuaFileWriter>.Instance, new LuaSourcePrinter()));
             await generator.GenerateAsync(options, TestContext.Current.CancellationToken);
 
             AssertDirectoriesEqual(TestPaths.Snapshots, outputDirectory);

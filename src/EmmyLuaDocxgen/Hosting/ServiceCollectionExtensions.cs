@@ -1,6 +1,7 @@
 using EmmyLuaDocxgen.AssemblyLoading;
 using EmmyLuaDocxgen.Configuration;
 using EmmyLuaDocxgen.Generation;
+using EmmyLuaDocxgen.Lua.Printing;
 using EmmyLuaDocxgen.Output;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ internal static class ServiceCollectionExtensions
         }
 
         services.AddSingleton<AssemblyLoader>();
+        services.AddSingleton<LuaSourcePrinter>();
         services.AddSingleton<LuaFileWriter>();
         services.AddSingleton<DocumentationGenerator>();
         services.AddSingleton<GeneratorRunner>();

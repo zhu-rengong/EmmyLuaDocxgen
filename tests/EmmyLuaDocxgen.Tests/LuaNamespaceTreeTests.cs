@@ -1,16 +1,34 @@
 using EmmyLuaDocxgen.Lua;
+using EmmyLuaDocxgen.Lua.Printing;
 
 namespace EmmyLuaDocxgen.Tests;
 
 public sealed class LuaNamespaceTreeTests
 {
+    private readonly LuaSourcePrinter _printer = new();
+
     [Fact]
     public void BuildsSortedNestedTable()
     {
-        LuaNamespaceTree.ConstructNamespaceTree(["Example.Core", "Example.Battle"], out string luaTable);
+        var tree = LuaNamespaceTree.Construct(["Example.Core", "Example.Battle"]);
 
-        var expected = string.Join(
-            '\n',
+        Assert.Equal("CS", tree.Name);
+        Assert.True(tree.Children.ContainsKey("Example"));
+        Assert.Equal(2, tree.Children["Example"].Children.Count);
+    }
+
+    [Fact]
+    public void IgnoresEmptyNamespaces()
+    {
+        Assert.Empty(LuaNamespaceTree.Construct([string.Empty]).Children);
+    }
+
+    [Fact]
+    public void PrintsNestedTableWithOrdinalOrder()
+    {
+        var expected = Lines(
+            "---@meta",
+            string.Empty,
             "CS = {",
             "    Example = {",
             "        Battle = {},",
@@ -18,25 +36,18 @@ public sealed class LuaNamespaceTreeTests
             "    }",
             "}");
 
-        Assert.Equal(expected, luaTable);
+        var global = new LuaGlobal { Namespaces = ["Example.Core", "Example.Battle"] };
+
+        Assert.Equal(expected, _printer.PrintGlobal(global));
     }
 
     [Fact]
-    public void IgnoresEmptyNamespaces()
+    public void PrintsEmptyRootWhenNoNamespaceIsRegistered()
     {
-        LuaNamespaceTree.ConstructNamespaceTree([string.Empty], out string luaTable);
+        var expected = Lines("---@meta", string.Empty, "CS = {}");
 
-        Assert.Equal("CS = {}", luaTable);
+        Assert.Equal(expected, _printer.PrintGlobal(new LuaGlobal()));
     }
 
-    [Fact]
-    public void SortsSiblingNamespaces()
-    {
-        LuaNamespaceTree.ConstructNamespaceTree(["Zeta", "Alpha"], out string luaTable);
-
-        Assert.Contains("Alpha = {}", luaTable);
-        Assert.Contains("Zeta = {}", luaTable);
-        Assert.True(
-            luaTable.IndexOf("Alpha", StringComparison.Ordinal) < luaTable.IndexOf("Zeta", StringComparison.Ordinal));
-    }
+    private static string Lines(params string[] lines) => string.Join('\n', lines) + "\n";
 }

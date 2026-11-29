@@ -5,8 +5,8 @@
 ---@class Example.Battle.BattleEntity: Example.Core.Entity, Example.Core.IEntity
 ---@field Archetype string
 ---@field DamageType Example.Battle.DamageType
----@field AttackElement Example.Battle.DamageType|nil
----@field Armor integer|nil
+---@field AttackElement Example.Battle.DamageType | nil
+---@field Armor integer | nil
 ---@field Resistances integer[]
 ---@field Traits userdata | { [integer]: string } | (fun(): string)
 ---@field Filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
@@ -71,7 +71,7 @@ function CS.Example.Battle.BattleEntity.__new() end
 ---@field Scores userdata | { [string]: integer } | (fun(): userdata)
 ---@field AliveEntities userdata | (fun(): Example.Battle.BattleEntity)
 ---@field HandlerFactory fun(): ((fun(): integer)[])
----@field ResistanceFactory fun(): ((integer|nil)[])
+---@field ResistanceFactory fun(): ((integer | nil)[])
 ---@field GroupFactory fun(): ((userdata | { [integer]: integer } | (fun(): integer))[])
 ---@field private _entities userdata | { [integer]: Example.Battle.BattleEntity } | (fun(): Example.Battle.BattleEntity)
 ---@field private _turn integer

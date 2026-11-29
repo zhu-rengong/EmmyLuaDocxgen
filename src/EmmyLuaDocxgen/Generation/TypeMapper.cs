@@ -2,29 +2,21 @@ using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using EmmyLuaDocxgen.Lua;
+using EmmyLuaDocxgen.Lua.Printing;
 
 namespace EmmyLuaDocxgen.Generation;
 
-internal enum LuaTypePrecedence
-{
-    Function,
-    Union,
-    Array,
-    Atom
-}
-
 internal sealed class TypeMapper
 {
-    public const string Void = "";
-
-    public const string Object = "System.Object";
+    public const string UserdataTypeName = "userdata";
 
     private const string VoidTypeName = "System.Void";
+    private const string NilTypeName = "nil";
 
     private static readonly FrozenDictionary<string, string> LuaCompatibleTypeNames =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["System.Object"] = "userdata",
+            ["System.Object"] = UserdataTypeName,
             ["System.Boolean"] = "boolean",
             ["System.SByte"] = "integer",
             ["System.Int16"] = "integer",
@@ -44,16 +36,21 @@ internal sealed class TypeMapper
             ["System.UIntPtr"] = "integer"
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    private readonly Dictionary<Type, MapResult> _mapCache = new();
+    private readonly Dictionary<Type, LuaTypeExpr?> _mapCache = new();
 
-    public sealed record MapResult(string Name, LuaTypePrecedence Precedence);
-
-    public string MapToLuaType(Type type, LuaTypePrecedence minimumPrecedence = LuaTypePrecedence.Function)
+    public LuaTypeExpr? MapType(Type type)
     {
-        MapResult result = Map(type);
+        if (!_mapCache.TryGetValue(type, out LuaTypeExpr? result))
+        {
+            result = MapTypeInternal(type);
+            _mapCache[type] = result;
+        }
 
-        return result.Precedence < minimumPrecedence ? $"({result.Name})" : result.Name;
+        return result;
     }
+
+    public LuaTypeExpr MapRequired(Type type) =>
+        MapType(type) ?? throw new InvalidOperationException($"Type '{type}' cannot be mapped to a Lua type.");
 
     public string GetQualifiedTypeName(Type type) => TypeHelper.GetQualifiedTypeName(type);
 
@@ -69,81 +66,98 @@ internal sealed class TypeMapper
         return false;
     }
 
-    private MapResult Map(Type type)
-    {
-        if (!_mapCache.TryGetValue(type, out MapResult? result))
-        {
-            result = MapTypeInternal(type);
-            _mapCache[type] = result;
-        }
-
-        return result;
-    }
-
-    private MapResult MapTypeInternal(Type type)
+    private LuaTypeExpr? MapTypeInternal(Type type)
     {
         if (type.FullName == VoidTypeName)
         {
-            return new(Void, LuaTypePrecedence.Atom);
+            return null;
         }
 
         if (type.IsGenericMethodParameter)
         {
-            return new(type.Name, LuaTypePrecedence.Atom);
+            return new LuaNameType(type.Name);
         }
 
         if (type.IsEnum)
         {
-            return new(GetQualifiedTypeName(type), LuaTypePrecedence.Atom);
+            return new LuaNameType(GetQualifiedTypeName(type));
         }
 
         if (type.IsArray)
         {
-            return new($"{MapToLuaType(type.GetElementType()!, LuaTypePrecedence.Array)}[]", LuaTypePrecedence.Array);
+            return new LuaArrayType(MapRequired(type.GetElementType()!));
         }
 
         if (type.IsByRef)
         {
-            return Map(type.GetElementType()!);
+            return MapType(type.GetElementType()!);
         }
 
         if (TypeHelper.IsDelegateType(type))
         {
             var invokeMethod = type.GetMethod("Invoke");
-            List<LuaParameter> parameters = [];
-            List<LuaReturnType> returnTypes = [];
 
-            if (invokeMethod != null)
+            if (invokeMethod is null)
             {
-                parameters = SignatureBuilder.GenerateParameters(invokeMethod, this, considerOpPrec: true);
-                returnTypes = SignatureBuilder.GenerateReturnTypes(invokeMethod, this, LuaTypePrecedence.Atom);
+                return new LuaFunctionType([], []);
             }
 
-            var parameterList = LuaCallable.GenerateParameterList(parameters, forAnnotation: true);
-            var returnList = returnTypes.Count > 0 ? $": {LuaCallable.GenerateReturnTypeList(returnTypes)}" : "";
-            return new($"fun({parameterList}){returnList}", LuaTypePrecedence.Function);
+            return new LuaFunctionType(
+                SignatureBuilder.GenerateParameters(invokeMethod, this),
+                SignatureBuilder.GenerateReturnTypes(invokeMethod, this));
         }
 
         if (TypeHelper.IsNullable(type, out Type? underlyingType))
         {
-            return new($"{MapToLuaType(underlyingType, LuaTypePrecedence.Union)}|nil", LuaTypePrecedence.Union);
+            return new LuaUnionType([MapRequired(underlyingType), new LuaNameType(NilTypeName)]);
         }
 
         if (TryGetCompatibleTypeName(type, out string? compatibleTypeName))
         {
-            return new(compatibleTypeName, LuaTypePrecedence.Atom);
+            return new LuaNameType(compatibleTypeName);
         }
 
         string qualifiedName = GetQualifiedTypeName(type);
-        if (qualifiedName != "userdata")
+
+        return qualifiedName == UserdataTypeName ? MapComposite(type) : new LuaNameType(qualifiedName);
+    }
+
+    private LuaTypeExpr MapComposite(Type type)
+    {
+        List<LuaTypeExpr> parts = [new LuaNameType(UserdataTypeName)];
+        HashSet<string> visitedIndexers = [];
+
+        foreach (var inheritedType in TypeHelper.GetInheritanceHierarchy(type))
         {
-            return new(qualifiedName, LuaTypePrecedence.Atom);
+            foreach (var property in inheritedType.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                if (property.GetIndexParameters() is not { Length: 1 } indexParameters)
+                {
+                    continue;
+                }
+
+                LuaTypeExpr keyType = MapRequired(indexParameters[0].ParameterType);
+
+                if (visitedIndexers.Add(LuaTypePrinter.Print(keyType, LuaTypePrecedence.Union)))
+                {
+                    parts.Add(new LuaTableType(keyType, MapRequired(property.PropertyType)));
+                }
+            }
         }
 
-        CompositeType compositeType = new(8);
-        compositeType.AddPart(qualifiedName, LuaTypePrecedence.Atom);
-        compositeType.AddPartsByCollectingFrom(type, this);
+        if (type.ImplementsGenericInterface(typeof(IEnumerable<>), out var enumerableImplementation))
+        {
+            parts.Add(CreateSequenceFunction(enumerableImplementation));
+        }
 
-        return compositeType.GetMapResult();
+        if (type.ImplementsGenericInterface(typeof(IEnumerator<>), out var enumeratorImplementation))
+        {
+            parts.Add(CreateSequenceFunction(enumeratorImplementation));
+        }
+
+        return parts.Count == 1 ? parts[0] : new LuaUnionType(parts);
     }
+
+    private LuaFunctionType CreateSequenceFunction(Type genericInterfaceImplementation) =>
+        new([], [new LuaReturnType(MapRequired(genericInterfaceImplementation.GetGenericArguments()[0]))]);
 }

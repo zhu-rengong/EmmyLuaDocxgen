@@ -162,7 +162,7 @@ internal static class TypeHelper
     }
 
     public static string GetQualifiedTypeName(Type type) =>
-        type.IsGenericType ? "userdata" : GetQualifiedTypeNameInternal(type);
+        type.IsGenericType ? TypeMapper.UserdataTypeName : GetQualifiedTypeNameInternal(type);
 
     private static string GetQualifiedTypeNameInternal(Type type)
     {

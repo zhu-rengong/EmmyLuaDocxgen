@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using EmmyLuaDocxgen.Generation;
 using EmmyLuaDocxgen.Lua;
+using EmmyLuaDocxgen.Lua.Printing;
+using EmmyLuaDocxgen.Lua.Validation;
 using Microsoft.Extensions.Logging;
 
 namespace EmmyLuaDocxgen.Output;
@@ -11,10 +13,12 @@ internal sealed class LuaFileWriter
     private readonly ConcurrentBag<string> _generatedFiles = new();
     private readonly List<string> _namespaces = new(1024);
     private readonly ILogger<LuaFileWriter> _logger;
+    private readonly LuaSourcePrinter _sourcePrinter;
 
-    public LuaFileWriter(ILogger<LuaFileWriter> logger)
+    public LuaFileWriter(ILogger<LuaFileWriter> logger, LuaSourcePrinter sourcePrinter)
     {
         _logger = logger;
+        _sourcePrinter = sourcePrinter;
     }
 
     public async Task WriteLuaFilesAsync(
@@ -58,6 +62,8 @@ internal sealed class LuaFileWriter
             }
         };
 
+        LuaDocValidator.Validate(luaFile);
+
         var relativePath = string.IsNullOrEmpty(namespaceName) ? "-" : namespaceName.Replace('.', '/');
         var outputPath = Path.Combine(outputDir, assemblyName, $"{relativePath}.lua");
         var outputDirectory = Path.GetDirectoryName(outputPath);
@@ -68,7 +74,7 @@ internal sealed class LuaFileWriter
         }
 
         _logger.LogInformation("Generating: {OutputPath}", outputPath);
-        await File.WriteAllTextAsync(outputPath, luaFile.Generate(), cancellationToken);
+        await File.WriteAllTextAsync(outputPath, _sourcePrinter.PrintFile(luaFile), cancellationToken);
         _generatedFiles.Add(outputPath);
     }
 
@@ -79,6 +85,8 @@ internal sealed class LuaFileWriter
             Namespaces = _namespaces
         };
 
+        LuaDocValidator.Validate(luaGlobal);
+
         var outputPath = Path.Combine(outputDir, "global.lua");
         var outputDirectory = Path.GetDirectoryName(outputPath);
 
@@ -88,7 +96,7 @@ internal sealed class LuaFileWriter
         }
 
         _logger.LogInformation("Generating: {OutputPath}", outputPath);
-        await File.WriteAllTextAsync(outputPath, luaGlobal.Generate(), cancellationToken);
+        await File.WriteAllTextAsync(outputPath, _sourcePrinter.PrintGlobal(luaGlobal), cancellationToken);
         _generatedFiles.Add(outputPath);
     }
 

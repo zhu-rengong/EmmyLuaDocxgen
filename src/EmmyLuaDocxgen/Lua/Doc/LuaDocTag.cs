@@ -1,63 +1,39 @@
 namespace EmmyLuaDocxgen.Lua.Doc;
 
-public abstract record LuaDocLine
+public abstract record LuaDocLine;
+
+public sealed record LuaDocText(string Text) : LuaDocLine;
+
+public abstract record LuaDocTag : LuaDocLine;
+
+public enum LuaMarker
 {
-    public abstract string Generate();
+    Meta,
+    Deprecated,
+    Nodiscard,
+    Async
 }
 
-public sealed record LuaDocText(string Text) : LuaDocLine
-{
-    public override string Generate() => $"--- {Text}";
-}
+public sealed record LuaMarkerTag(LuaMarker Marker) : LuaDocTag;
 
-public sealed record LuaDocTag(string Name, string? Content = null) : LuaDocLine
-{
-    public override string Generate() => Content is null ? $"---@{Name}" : $"---@{Name} {Content}";
+public sealed record LuaVisibilityTag(LuaAccessModifier AccessModifier) : LuaDocTag;
 
-    public static LuaDocTag Meta() => new("meta");
+public sealed record LuaClassTag(string Name, IReadOnlyList<string> BaseTypes) : LuaDocTag;
 
-    public static LuaDocTag Deprecated() => new("deprecated");
+public sealed record LuaEnumTag(string Name) : LuaDocTag;
 
-    public static LuaDocTag Nodiscard() => new("nodiscard");
+public sealed record LuaAliasTag(string Name, LuaTypeExpr Type) : LuaDocTag;
 
-    public static LuaDocTag Async() => new("async");
+public sealed record LuaFieldTag(string Name, LuaTypeExpr Type, LuaAccessModifier AccessModifier) : LuaDocTag;
 
-    public static LuaDocTag Visibility(LuaAccessModifier accessModifier) => new(accessModifier.ToName());
+public sealed record LuaIndexFieldTag(LuaTypeExpr KeyType, LuaTypeExpr ValueType) : LuaDocTag;
 
-    public static LuaDocTag Class(string name, IReadOnlyList<string> baseTypes) =>
-        new("class", baseTypes.Count == 0 ? name : $"{name}: {string.Join(", ", baseTypes)}");
+public sealed record LuaParamTag(LuaParameter Parameter) : LuaDocTag;
 
-    public static LuaDocTag Enum(string name) => new("enum", name);
+public sealed record LuaReturnTag(LuaReturnType ReturnType) : LuaDocTag;
 
-    public static LuaDocTag Alias(string name, string type) => new("alias", $"{name} {type}");
+public sealed record LuaGenericTag(LuaGenericParameter Parameter) : LuaDocTag;
 
-    public static LuaDocTag Field(string name, string type, LuaAccessModifier accessModifier) =>
-        new("field", accessModifier.IsAnnotationRequired()
-            ? $"{accessModifier.ToName()} {name} {type}"
-            : $"{name} {type}");
+public sealed record LuaOverloadTag(LuaFunctionType Function) : LuaDocTag;
 
-    public static LuaDocTag Indexer(string keyType, string valueType) => new("field", $"[{keyType}] {valueType}");
-
-    public static LuaDocTag Operator(string name, string? inputType, string resultType) =>
-        new("operator", inputType is null ? $"{name}: {resultType}" : $"{name}({inputType}): {resultType}");
-
-    public static LuaDocTag Generic(LuaGenericParameter genericParameter) =>
-        genericParameter.Constraint is null
-            ? new("generic", genericParameter.Name)
-            : new("generic", $"{genericParameter.Name} : {genericParameter.Constraint}");
-
-    public static LuaDocTag Overload(string signature) => new("overload", signature);
-
-    public static LuaDocTag Param(LuaParameter parameter) =>
-        parameter switch
-        {
-            { IsVariadic: true } => new("param", $"... {parameter.Type}"),
-            { IsOptional: true } => new("param", $"{parameter.Name}? {parameter.Type}"),
-            _ => new("param", $"{parameter.Name} {parameter.Type}")
-        };
-
-    public static LuaDocTag Return(LuaReturnType returnType) =>
-        returnType.Name is null
-            ? new("return", returnType.Type)
-            : new("return", $"{returnType.Type} # {returnType.Name}");
-}
+public sealed record LuaOperatorTag(string Operator, LuaTypeExpr? InputType, LuaTypeExpr ResultType) : LuaDocTag;

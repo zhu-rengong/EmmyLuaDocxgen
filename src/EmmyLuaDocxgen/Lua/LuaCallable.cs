@@ -2,16 +2,8 @@ using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaGenericParameter(string Name, string? Constraint);
-
-public sealed record LuaParameter(string Name, string Type, bool IsOptional = false, bool IsVariadic = false);
-
-public sealed record LuaReturnType(string Type, string? Name = null);
-
-public abstract record LuaCallable : LuaNode
+public abstract record LuaCallable
 {
-    public string ClassName { get; init; } = string.Empty;
-
     public string Name { get; init; } = string.Empty;
 
     public bool IsAsync { get; init; }
@@ -28,65 +20,37 @@ public abstract record LuaCallable : LuaNode
 
     public List<LuaReturnType> ReturnTypes { get; init; } = [];
 
-    public List<LuaOverloadFunction> Overloads { get; init; } = [];
+    public List<LuaFunctionType> Overloads { get; init; } = [];
 
-    public static string GenerateParameterList(IReadOnlyList<LuaParameter> parameters, bool forAnnotation = false)
-    {
-        return string.Join(", ", parameters.Select(parameter =>
-        {
-            if (forAnnotation)
-            {
-                return parameter switch
-                {
-                    { IsVariadic: true } => $"...: {parameter.Type}",
-                    { IsOptional: true } => $"{parameter.Name}?: {parameter.Type}",
-                    _ => $"{parameter.Name}: {parameter.Type}"
-                };
-            }
-
-            return parameter.IsVariadic ? "..." : parameter.Name;
-        }));
-    }
-
-    public static string GenerateReturnTypeList(IReadOnlyList<LuaReturnType> returnTypes) =>
-        string.Join(", ", returnTypes.Select(returnType => returnType.Type));
-
-    protected LuaDocBlock GenerateDocBlock()
+    public LuaDocBlock CreateDocBlock()
     {
         var block = new LuaDocBlock();
 
         if (AccessModifier.IsAnnotationRequired())
         {
-            block.Add(LuaDocTag.Visibility(AccessModifier));
+            block.Add(new LuaVisibilityTag(AccessModifier));
         }
 
         if (IsDeprecated)
         {
-            block.Add(LuaDocTag.Deprecated());
+            block.Add(new LuaMarkerTag(LuaMarker.Deprecated));
         }
 
         if (IsNodiscard)
         {
-            block.Add(LuaDocTag.Nodiscard());
+            block.Add(new LuaMarkerTag(LuaMarker.Nodiscard));
         }
 
         if (IsAsync)
         {
-            block.Add(LuaDocTag.Async());
+            block.Add(new LuaMarkerTag(LuaMarker.Async));
         }
 
-        block.AddRange(GenericParameters.Select(LuaDocTag.Generic));
-        block.AddRange(Overloads.Select(overload => LuaDocTag.Overload(overload.GenerateSignature())));
-        block.AddRange(Parameters.Select(LuaDocTag.Param));
-        block.AddRange(ReturnTypes.Select(LuaDocTag.Return));
+        block.AddRange(GenericParameters.Select(parameter => new LuaGenericTag(parameter)));
+        block.AddRange(Overloads.Select(function => new LuaOverloadTag(function)));
+        block.AddRange(Parameters.Select(parameter => new LuaParamTag(parameter)));
+        block.AddRange(ReturnTypes.Select(returnType => new LuaReturnTag(returnType)));
 
         return block;
-    }
-
-    protected string Compose(string declaration)
-    {
-        string doc = GenerateDocBlock().Generate();
-
-        return doc.Length == 0 ? declaration : $"{doc}\n{declaration}";
     }
 }

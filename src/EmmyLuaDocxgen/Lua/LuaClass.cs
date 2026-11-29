@@ -8,38 +8,30 @@ public sealed record LuaClass : LuaType
 
     public bool IsDeprecated { get; init; }
 
-    public List<LuaDocTag> Fields { get; init; } = [];
+    public List<LuaFieldTag> Fields { get; init; } = [];
 
-    public List<LuaDocTag> Indexers { get; init; } = [];
+    public List<LuaIndexFieldTag> Indexers { get; init; } = [];
 
-    public List<LuaDocTag> Operators { get; init; } = [];
+    public List<LuaOperatorTag> Operators { get; init; } = [];
 
     public List<LuaMethod> Methods { get; init; } = [];
 
     public List<LuaConstructor> Constructors { get; init; } = [];
 
-    public override string Generate()
+    public LuaDocBlock CreateDocBlock()
     {
         var block = new LuaDocBlock();
 
         if (IsDeprecated)
         {
-            block.Add(LuaDocTag.Deprecated());
+            block.Add(new LuaMarkerTag(LuaMarker.Deprecated));
         }
 
-        block.Add(LuaDocTag.Class(Name, BaseTypes));
+        block.Add(new LuaClassTag(Name, BaseTypes));
         block.AddRange(Fields);
         block.AddRange(Indexers);
         block.AddRange(Operators);
 
-        var members = new List<string>(Methods.Count + Constructors.Count + 1)
-        {
-            $"{block.Generate()}\nCS.{Name} = {{}}"
-        };
-
-        members.AddRange(Methods.Select(method => method.Generate()));
-        members.AddRange(Constructors.Select(constructor => constructor.Generate()));
-
-        return string.Join("\n\n", members);
+        return block;
     }
 }

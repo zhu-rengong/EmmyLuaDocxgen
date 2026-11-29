@@ -1,5 +1,7 @@
 using System.Text;
 using EmmyLuaDocxgen.Generation;
+using EmmyLuaDocxgen.Lua;
+using EmmyLuaDocxgen.Lua.Printing;
 
 namespace EmmyLuaDocxgen.Tests;
 
@@ -28,48 +30,54 @@ public sealed class TypeMapperTests
     [InlineData(typeof(object), "userdata")]
     public void MapsPrimitiveTypes(Type type, string expected)
     {
-        Assert.Equal(expected, _mapper.MapToLuaType(type));
+        Assert.Equal(expected, Print(type));
     }
 
     [Fact]
-    public void MapsVoidToEmptyName()
+    public void MapsVoidToNull()
     {
-        Assert.Equal(TypeMapper.Void, _mapper.MapToLuaType(typeof(void)));
+        Assert.Null(_mapper.MapType(typeof(void)));
+    }
+
+    [Fact]
+    public void RejectsUnmappableTypesThroughRequiredMapping()
+    {
+        Assert.Throws<InvalidOperationException>(() => _mapper.MapRequired(typeof(void)));
     }
 
     [Fact]
     public void MapsNullableTypes()
     {
-        Assert.Equal("integer|nil", _mapper.MapToLuaType(typeof(int?)));
-        Assert.Equal("(integer|nil)", _mapper.MapToLuaType(typeof(int?), LuaTypePrecedence.Atom));
+        Assert.Equal("integer | nil", Print(typeof(int?)));
+        Assert.Equal("(integer | nil)", Print(typeof(int?), LuaTypePrecedence.Atom));
     }
 
     [Fact]
     public void MapsArraysWithPrecedence()
     {
-        Assert.Equal("integer[]", _mapper.MapToLuaType(typeof(int[])));
-        Assert.Equal("(integer[])", _mapper.MapToLuaType(typeof(int[]), LuaTypePrecedence.Atom));
-        Assert.Equal("(integer|nil)[]", _mapper.MapToLuaType(typeof(int?[])));
+        Assert.Equal("integer[]", Print(typeof(int[])));
+        Assert.Equal("(integer[])", Print(typeof(int[]), LuaTypePrecedence.Atom));
+        Assert.Equal("(integer | nil)[]", Print(typeof(int?[])));
     }
 
     [Fact]
     public void MapsEnumsToQualifiedNames()
     {
-        Assert.Equal("System.DayOfWeek", _mapper.MapToLuaType(typeof(DayOfWeek)));
+        Assert.Equal("System.DayOfWeek", Print(typeof(DayOfWeek)));
         Assert.Equal("System.DayOfWeek", _mapper.GetQualifiedTypeName(typeof(DayOfWeek)));
     }
 
     [Fact]
     public void MapsDelegatesToFunctionTypes()
     {
-        Assert.Equal("fun(arg: integer): string", _mapper.MapToLuaType(typeof(Func<int, string>)));
-        Assert.Equal("fun(obj: integer)", _mapper.MapToLuaType(typeof(Action<int>)));
+        Assert.Equal("fun(arg: integer): string", Print(typeof(Func<int, string>)));
+        Assert.Equal("fun(obj: integer)", Print(typeof(Action<int>)));
     }
 
     [Fact]
     public void MapsGenericCollectionsToCompositeTypes()
     {
-        Assert.Equal("userdata | { [integer]: integer } | (fun(): integer)", _mapper.MapToLuaType(typeof(List<int>)));
+        Assert.Equal("userdata | { [integer]: integer } | (fun(): integer)", Print(typeof(List<int>)));
         Assert.Equal("userdata", _mapper.GetQualifiedTypeName(typeof(List<int>)));
     }
 
@@ -87,6 +95,9 @@ public sealed class TypeMapperTests
 
         Assert.False(_mapper.TryGetCompatibleTypeName(typeof(DateOnly), out _));
     }
+
+    private string Print(Type type, LuaTypePrecedence minimumPrecedence = LuaTypePrecedence.Function) =>
+        LuaTypePrinter.Print(_mapper.MapRequired(type), minimumPrecedence);
 
     private sealed class Outer
     {

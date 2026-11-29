@@ -4,8 +4,7 @@ namespace EmmyLuaDocxgen.Lua;
 
 public sealed record LuaDelegateAlias : LuaType
 {
-    public string Signature { get; init; } = string.Empty;
+    public LuaTypeExpr Signature { get; init; } = default!;
 
-    public override string Generate() =>
-        new LuaDocBlock().Add(LuaDocTag.Alias(Name, Signature)).Generate();
+    public LuaDocBlock CreateDocBlock() => new LuaDocBlock().Add(new LuaAliasTag(Name, Signature));
 }
