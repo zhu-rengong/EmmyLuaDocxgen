@@ -117,6 +117,82 @@ public sealed class TypeMapperTests
     }
 
     [Fact]
+    public void RegistersUndocumentedExternalTypes()
+    {
+        var registry = new ExternalTypeRegistry([]);
+        var mapper = new TypeMapper(registry);
+
+        mapper.MapRequired(typeof(List<int>));
+        mapper.MapRequired(typeof(Dictionary<string, int>));
+        mapper.MapRequired(typeof(DateTime));
+        mapper.MapRequired(typeof(Exception));
+        mapper.MapRequired(typeof(DayOfWeek));
+        mapper.MapRequired(typeof(Task));
+        mapper.MapRequired(typeof(Task<int>));
+        mapper.MapRequired(typeof(ValueType));
+
+        var stubs = registry.GetStubs();
+
+        Assert.Contains(stubs, stub =>
+            stub.Name == "System.Collections.Generic.List" && stub.GenericParameters.SequenceEqual(["T"]));
+        Assert.Contains(stubs, stub =>
+            stub.Name == "System.Collections.Generic.Dictionary" && stub.GenericParameters.SequenceEqual(["TKey", "TValue"]));
+        Assert.Contains(stubs, stub => stub.Name == "System.DateTime" && stub.GenericParameters.Count == 0);
+        Assert.Contains(stubs, stub => stub.Name == "System.Exception" && stub.GenericParameters.Count == 0);
+        Assert.Contains(stubs, stub => stub.Name == "System.DayOfWeek" && stub.GenericParameters.Count == 0);
+        Assert.Contains(stubs, stub => stub.Name == "System.Threading.Tasks.Task" && stub.GenericParameters.Count == 0);
+        Assert.Contains(stubs, stub => stub.Name == "System.Threading.Tasks.Task" && stub.GenericParameters.Count == 1);
+        Assert.Contains(stubs, stub => stub.Name == "System.ValueType" && stub.GenericParameters.Count == 0);
+    }
+
+    [Fact]
+    public void SkipsStubsForDocumentedTypeNames()
+    {
+        var registry = new ExternalTypeRegistry(["System.DateTime", "System.Collections.Generic.List"]);
+        var mapper = new TypeMapper(registry);
+
+        mapper.MapRequired(typeof(DateTime));
+        mapper.MapRequired(typeof(List<int>));
+
+        Assert.Empty(registry.GetStubs());
+    }
+
+    [Fact]
+    public void DoesNotRegisterPrimitivesDelegatesNullableArraysOrGenericParameters()
+    {
+        var registry = new ExternalTypeRegistry([]);
+        var mapper = new TypeMapper(registry);
+        Type genericParameter = typeof(GenericBox<>).GetGenericArguments()[0];
+
+        mapper.MapRequired(typeof(int));
+        mapper.MapRequired(typeof(object));
+        mapper.MapRequired(typeof(int?));
+        mapper.MapRequired(typeof(Func<int, string>));
+        mapper.MapRequired(typeof(int[]));
+        mapper.MapRequired(genericParameter);
+
+        Assert.Empty(registry.GetStubs());
+    }
+
+    [Fact]
+    public void SortsExternalStubsByNameThenArity()
+    {
+        var registry = new ExternalTypeRegistry([]);
+        var mapper = new TypeMapper(registry);
+
+        mapper.MapRequired(typeof(Task<int>));
+        mapper.MapRequired(typeof(DateTime));
+        mapper.MapRequired(typeof(Task));
+
+        var stubs = registry.GetStubs();
+
+        Assert.Equal(
+            ["System.DateTime", "System.Threading.Tasks.Task", "System.Threading.Tasks.Task"],
+            stubs.Select(stub => stub.Name));
+        Assert.Equal([0, 0, 1], stubs.Select(stub => stub.GenericParameters.Count));
+    }
+
+    [Fact]
     public void BuildsQualifiedNamesForNestedTypes()
     {
         Assert.Equal("EmmyLuaDocxgen.Tests.TypeMapperTests.Outer.Inner", _mapper.GetQualifiedTypeName(typeof(Outer.Inner)));

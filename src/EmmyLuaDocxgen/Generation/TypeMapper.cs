@@ -35,17 +35,24 @@ internal sealed class TypeMapper
             ["System.UIntPtr"] = "integer"
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
+    private readonly ExternalTypeRegistry _externalTypes;
     private readonly GenericNameAllocator _genericNameAllocator;
     private readonly Dictionary<Type, LuaTypeExpr?> _mapCache = [];
     private readonly object _gate = new();
 
     public TypeMapper()
-        : this(new GenericNameAllocator())
+        : this(new ExternalTypeRegistry([]))
     {
     }
 
-    public TypeMapper(GenericNameAllocator genericNameAllocator)
+    public TypeMapper(ExternalTypeRegistry externalTypes)
+        : this(externalTypes, new GenericNameAllocator())
     {
+    }
+
+    internal TypeMapper(ExternalTypeRegistry externalTypes, GenericNameAllocator genericNameAllocator)
+    {
+        _externalTypes = externalTypes;
         _genericNameAllocator = genericNameAllocator;
     }
 
@@ -102,7 +109,10 @@ internal sealed class TypeMapper
 
         if (type.IsEnum)
         {
-            return new LuaNameType(GetQualifiedTypeName(type));
+            string enumName = GetQualifiedTypeName(type);
+            _externalTypes.Register(enumName, []);
+
+            return new LuaNameType(enumName);
         }
 
         if (type.IsArray)
@@ -148,13 +158,21 @@ internal sealed class TypeMapper
                 return new LuaNameType(UserdataTypeName);
             }
 
+            Type definition = type.GetGenericTypeDefinition();
+            _externalTypes.Register(qualifiedName, _genericNameAllocator.GetTypeParameterNames(definition));
+
             return new LuaGenericType(
                 qualifiedName,
                 type.GetGenericArguments().Select(MapRequired).ToList());
         }
 
-        return string.IsNullOrEmpty(qualifiedName)
-            ? new LuaNameType(UserdataTypeName)
-            : new LuaNameType(qualifiedName);
+        if (string.IsNullOrEmpty(qualifiedName))
+        {
+            return new LuaNameType(UserdataTypeName);
+        }
+
+        _externalTypes.Register(qualifiedName, []);
+
+        return new LuaNameType(qualifiedName);
     }
 }

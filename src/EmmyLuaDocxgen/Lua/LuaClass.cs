@@ -37,3 +37,10 @@ public sealed record LuaClass : LuaType
         return block;
     }
 }
+
+public sealed record LuaClassStub : LuaType
+{
+    public IReadOnlyList<string> GenericParameters { get; init; } = [];
+
+    public LuaDocBlock CreateDocBlock() => new LuaDocBlock().Add(new LuaClassTag(Name, GenericParameters, []));
+}

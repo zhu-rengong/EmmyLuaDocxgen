@@ -49,5 +49,38 @@ public sealed class LuaNamespaceTreeTests
         Assert.Equal(expected, _printer.PrintGlobal(new LuaGlobal()));
     }
 
+    [Fact]
+    public void PrintsExternalClassStubsAfterNamespaceTree()
+    {
+        var global = new LuaGlobal
+        {
+            Namespaces = ["Example.Core"],
+            ExternalTypes =
+            [
+                new LuaClassStub { Name = "System.DateTime" },
+                new LuaClassStub
+                {
+                    Name = "System.Collections.Generic.List",
+                    GenericParameters = ["T"]
+                }
+            ]
+        };
+
+        var expected = Lines(
+            "---@meta",
+            string.Empty,
+            "CS = {",
+            "    Example = {",
+            "        Core = {}",
+            "    }",
+            "}",
+            string.Empty,
+            "---@class System.DateTime",
+            string.Empty,
+            "---@class System.Collections.Generic.List<T>");
+
+        Assert.Equal(expected, _printer.PrintGlobal(global));
+    }
+
     private static string Lines(params string[] lines) => string.Join('\n', lines) + "\n";
 }

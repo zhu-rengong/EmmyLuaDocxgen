@@ -10,4 +10,6 @@ public sealed record LuaFile
 public sealed record LuaGlobal
 {
     public List<string> Namespaces { get; init; } = [];
+
+    public List<LuaClassStub> ExternalTypes { get; init; } = [];
 }

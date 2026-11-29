@@ -30,6 +30,12 @@ internal sealed class LuaSourcePrinter
         writer.WriteBlankLine();
         PrintNamespaceTree(writer, LuaNamespaceTree.Construct(global.Namespaces), isLast: true);
 
+        foreach (var externalType in global.ExternalTypes)
+        {
+            writer.WriteBlankLine();
+            LuaDocPrinter.Print(writer, externalType.CreateDocBlock());
+        }
+
         return writer.ToSource();
     }
 

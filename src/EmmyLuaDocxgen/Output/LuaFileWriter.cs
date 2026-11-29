@@ -79,11 +79,15 @@ internal sealed class LuaFileWriter
         _generatedFiles.Add(outputPath);
     }
 
-    public async Task WriteLuaGlobalAsync(string outputDir, CancellationToken cancellationToken = default)
+    public async Task WriteLuaGlobalAsync(
+        string outputDir,
+        IReadOnlyList<LuaClassStub> externalTypes,
+        CancellationToken cancellationToken = default)
     {
         var luaGlobal = new LuaGlobal
         {
-            Namespaces = _namespaces
+            Namespaces = _namespaces,
+            ExternalTypes = [.. externalTypes]
         };
 
         LuaDocValidator.Validate(luaGlobal);

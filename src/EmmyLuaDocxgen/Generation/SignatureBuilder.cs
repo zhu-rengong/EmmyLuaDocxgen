@@ -6,7 +6,6 @@ namespace EmmyLuaDocxgen.Generation;
 internal static class SignatureBuilder
 {
     private const string NilTypeName = "nil";
-    private const string ValueTypeName = "System.ValueType";
 
     private static readonly HashSet<string> LuaKeywords = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -117,7 +116,7 @@ internal static class SignatureBuilder
 
         if (genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.NotNullableValueTypeConstraint))
         {
-            return new LuaNameType(ValueTypeName);
+            return typeMapper.MapRequired(typeof(ValueType));
         }
 
         return null;

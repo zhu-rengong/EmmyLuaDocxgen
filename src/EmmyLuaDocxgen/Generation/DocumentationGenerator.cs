@@ -19,25 +19,43 @@ internal sealed class DocumentationGenerator
     {
         Directory.CreateDirectory(config.OutputDir);
 
-        foreach (var assemblyOptions in config.Assemblies)
-        {
-            var result = _assemblyLoader.LoadAssembly(assemblyOptions);
+        List<AssemblyLoadResult.Success> loadedAssemblies = [];
 
-            if (result is not AssemblyLoadResult.Success success)
+        try
+        {
+            foreach (var assemblyOptions in config.Assemblies)
             {
-                continue;
+                var result = _assemblyLoader.LoadAssembly(assemblyOptions);
+
+                if (result is AssemblyLoadResult.Success success)
+                {
+                    loadedAssemblies.Add(success);
+                }
             }
 
-            using (success)
+            var documentedTypeNames = loadedAssemblies
+                .SelectMany(success => success.Types)
+                .Select(TypeHelper.GetQualifiedTypeName)
+                .ToHashSet(StringComparer.Ordinal);
+            var externalTypes = new ExternalTypeRegistry(documentedTypeNames);
+
+            foreach (var success in loadedAssemblies)
             {
-                var typeMapper = new TypeMapper();
+                var typeMapper = new TypeMapper(externalTypes);
                 var typeGenerator = new TypeGenerator(typeMapper);
 
                 await _fileWriter.WriteLuaFilesAsync(success.AssemblyName, success.Types, config.OutputDir, typeGenerator, cancellationToken);
             }
-        }
 
-        await _fileWriter.WriteLuaGlobalAsync(config.OutputDir, cancellationToken);
+            await _fileWriter.WriteLuaGlobalAsync(config.OutputDir, externalTypes.GetStubs(), cancellationToken);
+        }
+        finally
+        {
+            foreach (var success in loadedAssemblies)
+            {
+                success.Dispose();
+            }
+        }
     }
 
     public IReadOnlyCollection<string> GetGeneratedFiles() => _fileWriter.GetGeneratedFiles();

@@ -40,6 +40,7 @@
 
 - `TValue this[TKey idx]`：`{ [TKey]: TValue }`
 - 泛型类型：输出完整泛型名，例如 `List<int>` 为 `System.Collections.Generic.List<integer>`、`Task<int>` 为 `System.Threading.Tasks.Task<integer>`
+- 未生成文档的外部类型（含 `System.DateTime`、`System.Exception`、外部泛型与泛型约束）会在 `global.lua` 中生成空 `---@class` 占位（泛型带类型参数），保证名字可解析；外部成员仍未知
 - `Nullable<T>`：`T | nil`
 - 委托类型：`fun(...)`；泛型委托定义同时生成 `@alias name<T>`
 - `object` 与无法命名的类型：`userdata`
@@ -132,6 +133,7 @@ output/
 - 类型统一挂在 `CS.` 前缀的命名空间下，例如 `CS.Example.Core.Vector2Int`
 - 无命名空间的类型输出为 `output/<程序集名>/-.lua`
 - 多个程序集共用的命名空间按程序集分别写出，并在 `global.lua` 中合并为一条
+- `global.lua` 末尾为未生成文档的外部类型输出空 `---@class` 占位（泛型带类型参数），消除 LuaLS 的 `undefined-doc-name`/`undefined-doc-class`；占位不输出 `CS.` 表，外部成员访问仍可能产生 `undefined-field`
 
 ### 4. 试用内置示例
 
@@ -189,7 +191,7 @@ dotnet test
 - 泛型方法把类型实参作为前置参数，命名为 `generic0`、`generic1`…，与 MoonSharp 的 `GenericMethodMemberDescriptor` 一致
 - 泛型类的构造器与静态成员同样使用前置 `generic0`、`generic1`… 参数，顺序为“类泛型参数在前、方法泛型参数在后”；实例成员的类泛型由接收者实例化类型回代
 - 类级泛型约束无法用 LuaLS 的 `@class` 语法表达，因此不会输出；方法、构造器与静态成员的 `@generic` 约束优先取基类，其次接口，`struct` 输出为 `System.ValueType`，`class` 输出为 `userdata`
-- 外部泛型类型输出完整泛型名，不会为未生成声明的类型补写结构成员；同名不同 arity 的类型在文档名上会去掉 arity，LuaLS 会合并到同一全局名，生成时会记录警告
+- 未生成文档的外部类型全部在 `global.lua` 中输出空 `---@class` 占位，覆盖外部泛型、非泛型、基类与泛型约束；占位按名称和泛型参数个数区分（如 `Task` 与 `Task<T>` 并存），名字可解析但外部成员未知，可能新增 `undefined-field`；同名不同 arity 的类型在文档名上会去掉 arity，LuaLS 会合并到同一全局名，生成时会记录警告
 - 只采集公共实例构造器，抽象类与无公共构造器的类型不生成 `__new`
 - Lua 关键字会自动转义（如 `and` 转为 `__and__`）
 - `object` 与无法命名的成员类型会降级为 `userdata`

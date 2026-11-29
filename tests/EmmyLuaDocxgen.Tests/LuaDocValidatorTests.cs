@@ -200,6 +200,48 @@ public sealed class LuaDocValidatorTests
     }
 
     [Fact]
+    public void AcceptsExternalClassStubs()
+    {
+        LuaDocValidator.Validate(new LuaGlobal
+        {
+            ExternalTypes =
+            [
+                new LuaClassStub { Name = "System.DateTime" },
+                new LuaClassStub
+                {
+                    Name = "System.Collections.Generic.List",
+                    GenericParameters = ["T"]
+                }
+            ]
+        });
+    }
+
+    [Fact]
+    public void RejectsExternalClassStubsWithDuplicateGenericParameters()
+    {
+        Assert.Throws<LuaDocValidationException>(() => LuaDocValidator.Validate(new LuaGlobal
+        {
+            ExternalTypes =
+            [
+                new LuaClassStub
+                {
+                    Name = "Example.Types.Pair",
+                    GenericParameters = ["T", "T"]
+                }
+            ]
+        }));
+    }
+
+    [Fact]
+    public void RejectsExternalClassStubsWithInvalidNames()
+    {
+        Assert.Throws<LuaDocValidationException>(() => LuaDocValidator.Validate(new LuaGlobal
+        {
+            ExternalTypes = [new LuaClassStub { Name = "System.DateTime: Invalid" }]
+        }));
+    }
+
+    [Fact]
     public void RejectsInvalidGlobalNamespaceSegments()
     {
         Assert.Throws<LuaDocValidationException>(() =>

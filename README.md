@@ -40,6 +40,7 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 
 - `TValue this[TKey idx]`: `{ [TKey]: TValue }`
 - Generic types use their full generic name, for example `List<int>` becomes `System.Collections.Generic.List<integer>` and `Task<int>` becomes `System.Threading.Tasks.Task<integer>`
+- External types that are not generated (including `System.DateTime`, `System.Exception`, external generics and generic constraints) receive empty `---@class` stubs in `global.lua`, with generic parameters when needed, so their names resolve; their members remain unknown
 - `Nullable<T>`: `T | nil`
 - Delegate types: `fun(...)`; generic delegate declarations also produce `@alias name<T>`
 - `object` and types without a usable name: `userdata`
@@ -132,6 +133,7 @@ output/
 - Types live under the `CS.` prefix, e.g. `CS.Example.Core.Vector2Int`
 - Types without a namespace are written to `output/<assembly>/-.lua`
 - Namespaces shared by several assemblies are written under each assembly directory and merged once in `global.lua`
+- `global.lua` ends with empty `---@class` stubs for external types that are not generated (generic stubs keep their type parameters), which removes LuaLS `undefined-doc-name`/`undefined-doc-class`; stubs do not emit `CS.` tables, and accessing their members may still produce `undefined-field`
 
 ### 4. Try the bundled example
 
@@ -189,7 +191,7 @@ dotnet test
 - Generic methods take their type arguments as leading parameters named `generic0`, `generic1`, ... just like MoonSharp's `GenericMethodMemberDescriptor`
 - Constructors and static members of generic classes use the same leading `generic0`, `generic1`, ... parameters, ordered as class type parameters first and method type parameters second; instance members resolve class type parameters from the receiver
 - Class-level generic constraints cannot be expressed by LuaLS `@class` syntax and are omitted; `@generic` constraints on methods, constructors and static members prefer a base class, then an interface, `System.ValueType` for `struct` and `userdata` for `class`
-- External generic types keep their full generic name and do not receive generated structural members; types whose stripped names collide across arities share one Lua name and emit a generation warning
+- Every external type that is not generated receives an empty `---@class` stub in `global.lua`, covering external generics, non-generic types, base classes and generic constraints; stubs are keyed by name and generic parameter count (so `Task` and `Task<T>` coexist), names resolve but their members remain unknown and may produce `undefined-field`; types whose stripped names collide across arities share one Lua name and emit a generation warning
 - Only public instance constructors are emitted, so abstract types and types without a public constructor get no `__new`
 - Lua keywords are automatically escaped (e.g., `and` becomes `__and__`)
 - `object` and member types without a usable name fall back to `userdata`

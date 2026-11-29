@@ -48,6 +48,14 @@ internal static class LuaDocValidator
 
     public static void Validate(LuaGlobal global)
     {
+        foreach (var externalType in global.ExternalTypes)
+        {
+            string context = $"external type '{externalType.Name}'";
+
+            ValidateName(externalType.Name, context);
+            ValidateGenericParameters(externalType.GenericParameters, context);
+        }
+
         foreach (var namespaceName in global.Namespaces)
         {
             if (string.IsNullOrEmpty(namespaceName))
