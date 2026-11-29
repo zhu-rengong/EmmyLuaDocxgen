@@ -19,7 +19,7 @@ public sealed class AssemblyLoaderTests
             Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity");
             Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity+Metadata");
             Assert.Contains(success.Types, type => type.FullName == "GlobalEntity");
-            Assert.DoesNotContain(success.Types, type => type.IsGenericType);
+            Assert.Contains(success.Types, type => type.FullName == "Example.Types.Box`1");
             Assert.Equal("Example", success.AssemblyName);
         }
     }
@@ -51,6 +51,51 @@ public sealed class AssemblyLoaderTests
             var type = Assert.Single(success.Types);
             Assert.Equal("Example.Core.IEntity", type.FullName);
         }
+    }
+
+    [Fact]
+    public void LoadsGenericTypeByClrName()
+    {
+        var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
+            .LoadAssembly(CreateOptions("Example.Types.Box`1"));
+
+        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
+        using (success)
+        {
+            var type = Assert.Single(success.Types);
+            Assert.True(type.IsGenericTypeDefinition);
+            Assert.Equal("Example.Types.Box`1", type.FullName);
+        }
+    }
+
+    [Fact]
+    public void LoadsGenericTypesByNamespaceWildcard()
+    {
+        var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
+            .LoadAssembly(CreateOptions("Example.Types.*"));
+
+        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
+        using (success)
+        {
+            Assert.Contains(success.Types, type => type.FullName == "Example.Types.Box`1");
+            Assert.Contains(success.Types, type => type.FullName == "Example.Types.IntBox");
+        }
+    }
+
+    [Fact]
+    public void DoesNotMatchGenericTypeByStrippedName()
+    {
+        var logger = new TestLogger<AssemblyLoader>();
+        var result = new AssemblyLoader(logger).LoadAssembly(CreateOptions("Example.Types.Box"));
+
+        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
+        using (success)
+        {
+            Assert.Empty(success.Types);
+        }
+
+        Assert.Contains(logger.Entries, entry =>
+            entry.Level == LogLevel.Warning && entry.Message == "Unused type filter:");
     }
 
     [Fact]

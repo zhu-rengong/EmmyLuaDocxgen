@@ -14,8 +14,6 @@ internal static class TypeHelper
     private const string TaskTypeName = "System.Threading.Tasks.Task";
     private const string DelegateTypeName = "System.Delegate";
     private const string NullableTypeName = "System.Nullable`1";
-    private const string ObjectTypeName = "System.Object";
-    private const string GenericInterfaceDefinitionMismatch = "Must be a generic definition type!";
 
     public static bool HasCustomAttribute(MemberInfo member, string attributeFullName) =>
         HasCustomAttribute(member.CustomAttributes, attributeFullName);
@@ -58,42 +56,7 @@ internal static class TypeHelper
 
     public static bool IsVoid(Type type) => type.FullName == VoidTypeName;
 
-    public static bool IsGenericMethod(MethodInfo method) =>
-        method.IsGenericMethodDefinition || method.ContainsGenericParameters;
-
-    public static bool IsSupportedGenericMethod(MethodInfo method)
-    {
-        if (!IsGenericMethod(method))
-        {
-            return false;
-        }
-
-        var genericArguments = method.GetGenericArguments();
-        var parameterTypes = method.GetParameters().Select(parameter => parameter.ParameterType).ToList();
-
-        if (parameterTypes.Any(parameter => parameter.IsGenericTypeParameter))
-        {
-            return false;
-        }
-
-        foreach (Type genericArgument in genericArguments)
-        {
-            if (genericArgument.IsGenericTypeParameter)
-            {
-                return false;
-            }
-
-            if (!genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.ReferenceTypeConstraint)
-                && (genericArgument.GetGenericParameterConstraints() is not Type[] constraints
-                    || constraints.Length == 0
-                    || constraints.Any(type => !type.IsClass)))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    public static bool IsGenericMethod(MethodInfo method) => method.IsGenericMethod;
 
     public static bool IsAsyncMethod(MethodInfo method) =>
         IsAssignableTo(method.ReturnType, TaskTypeName) || HasCustomAttribute(method, AsyncStateMachineAttributeName);
@@ -112,8 +75,6 @@ internal static class TypeHelper
         return false;
     }
 
-    public static bool IsObject(Type type) => type.FullName == ObjectTypeName;
-
     public static bool IsAssignableTo(Type type, string baseTypeFullName)
     {
         for (var current = type; current != null; current = current.BaseType)
@@ -127,44 +88,11 @@ internal static class TypeHelper
         return false;
     }
 
-    public static IEnumerable<Type> GetInheritanceHierarchy(this Type type)
-    {
-        for (var current = type; current != null; current = current.BaseType)
-        {
-            yield return current;
-        }
-    }
+    public static string GetQualifiedTypeName(Type type) => GetTypeName(type, stripArity: true);
 
-    public static bool ImplementsGenericInterface(this Type type, Type genericInterfaceDefinition, [NotNullWhen(true)] out Type? implementation)
-    {
-        if (!genericInterfaceDefinition.IsGenericTypeDefinition)
-        {
-            throw new ArgumentException(GenericInterfaceDefinitionMismatch, nameof(genericInterfaceDefinition));
-        }
+    public static string GetFilterName(Type type) => GetTypeName(type, stripArity: false);
 
-        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == genericInterfaceDefinition.FullName)
-        {
-            implementation = type;
-            return true;
-        }
-
-        foreach (var interfaceType in type.GetInterfaces())
-        {
-            if (interfaceType.IsGenericType && interfaceType.GetGenericTypeDefinition().FullName == genericInterfaceDefinition.FullName)
-            {
-                implementation = interfaceType;
-                return true;
-            }
-        }
-
-        implementation = null;
-        return false;
-    }
-
-    public static string GetQualifiedTypeName(Type type) =>
-        type.IsGenericType ? TypeMapper.UserdataTypeName : GetQualifiedTypeNameInternal(type);
-
-    private static string GetQualifiedTypeNameInternal(Type type)
+    private static string GetTypeName(Type type, bool stripArity)
     {
         List<string> names = new(8);
 
@@ -184,12 +112,19 @@ internal static class TypeHelper
         while (declaringTypes.Count > 0)
         {
             declaringType = declaringTypes.Pop();
-            names.Add(declaringType.Name);
+            names.Add(stripArity ? StripArity(declaringType.Name) : declaringType.Name);
         }
 
-        names.Add(type.Name);
+        names.Add(stripArity ? StripArity(type.Name) : type.Name);
 
         return string.Join('.', names);
+    }
+
+    private static string StripArity(string name)
+    {
+        int index = name.IndexOf('`', StringComparison.Ordinal);
+
+        return index < 0 ? name : name[..index];
     }
 
     public static string GetSimpleMemberName(MemberInfo member)

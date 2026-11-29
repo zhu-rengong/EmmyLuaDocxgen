@@ -18,11 +18,14 @@ public sealed record LuaMarkerTag(LuaMarker Marker) : LuaDocTag;
 
 public sealed record LuaVisibilityTag(LuaAccessModifier AccessModifier) : LuaDocTag;
 
-public sealed record LuaClassTag(string Name, IReadOnlyList<string> BaseTypes) : LuaDocTag;
+public sealed record LuaClassTag(
+    string Name,
+    IReadOnlyList<string> GenericParameters,
+    IReadOnlyList<LuaTypeExpr> BaseTypes) : LuaDocTag;
 
 public sealed record LuaEnumTag(string Name) : LuaDocTag;
 
-public sealed record LuaAliasTag(string Name, LuaTypeExpr Type) : LuaDocTag;
+public sealed record LuaAliasTag(string Name, IReadOnlyList<string> GenericParameters, LuaTypeExpr Type) : LuaDocTag;
 
 public sealed record LuaFieldTag(string Name, LuaTypeExpr Type, LuaAccessModifier AccessModifier) : LuaDocTag;
 

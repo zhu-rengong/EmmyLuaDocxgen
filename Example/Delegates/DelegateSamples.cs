@@ -23,10 +23,14 @@ public delegate bool LevelFilter(IEntity entity, int minLevel = 1);
 public delegate void BatchHandler(params int[] values);
 
 /// <summary>
-/// Generic delegate: the delegate type itself is filtered out, but a closed instantiation used as a member type is
-/// still mapped to a function type.
+/// Generic delegate declaration: emitted as <c>---@alias Example.Delegates.GenericFactory&lt;T&gt; fun(): T</c>.
 /// </summary>
 public delegate T GenericFactory<T>();
+
+/// <summary>
+/// Generic delegate with two parameters; closed instantiations used as member types stay function types.
+/// </summary>
+public delegate TResult GenericConverter<in T, out TResult>(T value);
 
 /// <summary>
 /// Holds delegate typed members, including a nested delegate declaration.
@@ -42,6 +46,8 @@ public class DelegateHolder
     public BatchHandler? Batch { get; set; }
 
     public GenericFactory<int>? Factory { get; set; }
+
+    public GenericConverter<int, string>? Converter { get; set; }
 
     public NestedCallback? Callback { get; set; }
 

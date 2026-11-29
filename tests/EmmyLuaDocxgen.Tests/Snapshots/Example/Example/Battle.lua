@@ -8,7 +8,7 @@
 ---@field AttackElement Example.Battle.DamageType | nil
 ---@field Armor integer | nil
 ---@field Resistances integer[]
----@field Traits userdata | { [integer]: string } | (fun(): string)
+---@field Traits System.Collections.Generic.List<string>
 ---@field Filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
 ---@field Shield integer
 ---@field Level integer
@@ -45,7 +45,7 @@ function CS.Example.Battle.BattleEntity.AddShield(amount) end
 ---@nodiscard
 ---@async
 ---@param path string
----@return userdata
+---@return System.Threading.Tasks.Task<integer>
 function CS.Example.Battle.BattleEntity.LoadAsync(path) end
 
 ---@nodiscard
@@ -68,12 +68,12 @@ function CS.Example.Battle.BattleEntity.__new() end
 ---@field Turn integer
 ---@field Count integer
 ---@field IsOver boolean
----@field Scores userdata | { [string]: integer } | (fun(): userdata)
----@field AliveEntities userdata | (fun(): Example.Battle.BattleEntity)
+---@field Scores System.Collections.Generic.Dictionary<string, integer>
+---@field AliveEntities System.Collections.Generic.IEnumerable<Example.Battle.BattleEntity>
 ---@field HandlerFactory fun(): ((fun(): integer)[])
 ---@field ResistanceFactory fun(): ((integer | nil)[])
----@field GroupFactory fun(): ((userdata | { [integer]: integer } | (fun(): integer))[])
----@field private _entities userdata | { [integer]: Example.Battle.BattleEntity } | (fun(): Example.Battle.BattleEntity)
+---@field GroupFactory fun(): (System.Collections.Generic.List<integer>[])
+---@field private _entities System.Collections.Generic.List<Example.Battle.BattleEntity>
 ---@field private _turn integer
 ---@field [integer] Example.Battle.BattleEntity
 ---@field [string] Example.Battle.BattleEntity

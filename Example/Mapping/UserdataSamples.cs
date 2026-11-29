@@ -1,7 +1,7 @@
 namespace Example.Mapping;
 
 /// <summary>
-/// Named type with an indexer: since the type has a qualified name it is emitted as a reference, not as a composite.
+/// Named type with an indexer: since the type has a qualified name it is emitted as a reference, not as userdata.
 /// </summary>
 public class CustomCollection
 {
@@ -17,7 +17,7 @@ public class CustomCollection
 }
 
 /// <summary>
-/// Nested generic collections: the composite union appears as an element of arrays and dictionaries.
+/// Nested generic collections: generic names appear as elements of arrays, dictionaries and other generic types.
 /// </summary>
 public class GenericHolder
 {

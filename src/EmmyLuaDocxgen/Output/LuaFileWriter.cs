@@ -63,6 +63,7 @@ internal sealed class LuaFileWriter
         };
 
         LuaDocValidator.Validate(luaFile);
+        LogDuplicateTypeNames(luaFile);
 
         var relativePath = string.IsNullOrEmpty(namespaceName) ? "-" : namespaceName.Replace('.', '/');
         var outputPath = Path.Combine(outputDir, assemblyName, $"{relativePath}.lua");
@@ -98,6 +99,19 @@ internal sealed class LuaFileWriter
         _logger.LogInformation("Generating: {OutputPath}", outputPath);
         await File.WriteAllTextAsync(outputPath, _sourcePrinter.PrintGlobal(luaGlobal), cancellationToken);
         _generatedFiles.Add(outputPath);
+    }
+
+    private void LogDuplicateTypeNames(LuaFile luaFile)
+    {
+        var duplicateNames = luaFile.Namespace.LuaTypes
+            .GroupBy(luaType => luaType.Name, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key);
+
+        foreach (string name in duplicateNames)
+        {
+            _logger.LogWarning("Duplicate Lua type name: {TypeName}", name);
+        }
     }
 
     public IReadOnlyCollection<string> GetGeneratedFiles() => _generatedFiles;

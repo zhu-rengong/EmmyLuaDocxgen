@@ -8,23 +8,23 @@
 ---@field OptionalValues (integer | nil)[]
 ---@field Lines string[][]
 ---@field Filters (fun(entity: Example.Core.IEntity, minLevel?: integer): boolean)[]
----@field Groups (userdata | { [integer]: integer } | (fun(): integer))[]
+---@field Groups System.Collections.Generic.List<integer>[]
 CS.Example.Mapping.ArraySamples = {}
 
 ---@return Example.Mapping.ArraySamples
 function CS.Example.Mapping.ArraySamples.__new() end
 
 ---@class Example.Mapping.CollectionSamples
----@field Names userdata | { [integer]: string } | (fun(): string)
----@field Scores userdata | { [string]: integer } | (fun(): userdata)
----@field Ids userdata | (fun(): integer)
----@field Pending userdata | (fun(): string)
----@field History userdata | (fun(): integer)
----@field ReadOnlyNames userdata | { [integer]: string } | (fun(): string)
----@field Sequence userdata | (fun(): integer)
----@field Cursor userdata | (fun(): integer)
----@field Pair userdata
----@field Entry userdata
+---@field Names System.Collections.Generic.List<string>
+---@field Scores System.Collections.Generic.Dictionary<string, integer>
+---@field Ids System.Collections.Generic.HashSet<integer>
+---@field Pending System.Collections.Generic.Queue<string>
+---@field History System.Collections.Generic.Stack<integer>
+---@field ReadOnlyNames System.Collections.Generic.IReadOnlyList<string>
+---@field Sequence System.Collections.Generic.IEnumerable<integer>
+---@field Cursor System.Collections.Generic.IEnumerator<integer>
+---@field Pair System.Collections.Generic.KeyValuePair<string, integer>
+---@field Entry System.ValueTuple<integer, string>
 CS.Example.Mapping.CollectionSamples = {}
 
 ---@return Example.Mapping.CollectionSamples
@@ -69,14 +69,73 @@ function CS.Example.Mapping.GenericSamples.Pick(generic0) end
 function CS.Example.Mapping.GenericSamples.Convert(generic0, generic1, input, fallback) end
 
 ---@nodiscard
+---@generic T : Example.Core.IEntity
+---@param generic0 userdata
+---@param value T
+---@return T
+function CS.Example.Mapping.GenericSamples.InterfaceBound(generic0, value) end
+
+---@nodiscard
 ---@generic T : System.ValueType
 ---@param generic0 userdata
 ---@param value T
 ---@return T
 function CS.Example.Mapping.GenericSamples.StructBound(generic0, value) end
 
+---@nodiscard
+---@generic T
+---@param generic0 userdata
+---@param value T
+---@return T
+function CS.Example.Mapping.GenericSamples.Unbound(generic0, value) end
+
 ---@return Example.Mapping.GenericSamples
 function CS.Example.Mapping.GenericSamples.__new() end
+
+---@class Example.Mapping.GenericContainer<T>
+---@field Value T
+---@field Default T
+CS.Example.Mapping.GenericContainer = {}
+
+---@nodiscard
+---@return T
+function CS.Example.Mapping.GenericContainer.Unwrap() end
+
+---@nodiscard
+---@generic T
+---@param generic0 userdata
+---@param value T
+---@return Example.Mapping.GenericContainer<T>
+function CS.Example.Mapping.GenericContainer.Create(generic0, value) end
+
+---@nodiscard
+---@generic T
+---@param generic0 userdata
+---@return integer
+function CS.Example.Mapping.GenericContainer.Count(generic0) end
+
+---@nodiscard
+---@generic TValue
+---@param generic0 userdata
+---@param value TValue
+---@return TValue
+function CS.Example.Mapping.GenericContainer.Echo(generic0, value) end
+
+---@nodiscard
+---@generic T
+---@generic TValue
+---@param generic0 userdata
+---@param generic1 userdata
+---@param value TValue
+---@param fallback T
+---@return T
+function CS.Example.Mapping.GenericContainer.Choose(generic0, generic1, value, fallback) end
+
+---@generic T
+---@param generic0 userdata
+---@param value T
+---@return Example.Mapping.GenericContainer<T>
+function CS.Example.Mapping.GenericContainer.__new(generic0, value) end
 
 ---@class Example.Mapping.NullableSamples
 ---@field Count integer | nil
@@ -114,7 +173,7 @@ CS.Example.Mapping.PrimitiveSamples = {}
 function CS.Example.Mapping.PrimitiveSamples.__new() end
 
 ---@class Example.Mapping.CustomCollection
----@field private _items userdata | { [integer]: string } | (fun(): string)
+---@field private _items System.Collections.Generic.List<string>
 ---@field [integer] string
 CS.Example.Mapping.CustomCollection = {}
 
@@ -126,8 +185,8 @@ function CS.Example.Mapping.CustomCollection.__new() end
 
 ---@class Example.Mapping.GenericHolder
 ---@field Payload userdata
----@field Matrix userdata | { [integer]: userdata | { [integer]: integer } | (fun(): integer) } | (fun(): (userdata | { [integer]: integer } | (fun(): integer)))
----@field Buckets userdata | { [string]: userdata | { [integer]: integer } | (fun(): integer) } | (fun(): userdata)
+---@field Matrix System.Collections.Generic.List<System.Collections.Generic.List<integer>>
+---@field Buckets System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<integer>>
 ---@field Custom Example.Mapping.CustomCollection
 CS.Example.Mapping.GenericHolder = {}
 

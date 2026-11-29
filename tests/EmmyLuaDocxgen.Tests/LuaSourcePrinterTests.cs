@@ -285,6 +285,162 @@ public sealed class LuaSourcePrinterTests
     }
 
     [Fact]
+    public void PrintsGenericClassWithGenericBaseTypes()
+    {
+        var luaClass = new LuaClass
+        {
+            Name = "Example.Types.Pair",
+            GenericParameters = ["TKey", "TValue"],
+            BaseTypes =
+            [
+                new LuaGenericType("Example.Types.Box", [new LuaNameType("TKey")]),
+                new LuaNameType("Example.Types.IReadable")
+            ],
+            Fields =
+            [
+                new LuaFieldTag("Key", new LuaNameType("TKey"), LuaAccessModifier.Public),
+                new LuaFieldTag("Value", new LuaNameType("TValue"), LuaAccessModifier.Public)
+            ]
+        };
+
+        var expected = Lines(
+            "---@meta",
+            "--- Auto-generated from Example",
+            "--- Namespace: Example.Core",
+            string.Empty,
+            "---@class Example.Types.Pair<TKey, TValue>: Example.Types.Box<TKey>, Example.Types.IReadable",
+            "---@field Key TKey",
+            "---@field Value TValue",
+            "CS.Example.Types.Pair = {}");
+
+        Assert.Equal(expected, Print(luaClass));
+    }
+
+    [Fact]
+    public void PrintsGenericDelegateAlias()
+    {
+        var alias = new LuaDelegateAlias
+        {
+            Name = "Example.Delegates.GenericFactory",
+            GenericParameters = ["T"],
+            Signature = new LuaFunctionType([], [new LuaReturnType(new LuaNameType("T"))])
+        };
+
+        var expected = Lines(
+            "---@meta",
+            "--- Auto-generated from Example",
+            "--- Namespace: Example.Core",
+            string.Empty,
+            "---@alias Example.Delegates.GenericFactory<T> fun(): T");
+
+        Assert.Equal(expected, Print(alias));
+    }
+
+    [Fact]
+    public void PrintsGenericTypeExpressions()
+    {
+        var luaClass = new LuaClass
+        {
+            Name = "Example.Types.GenericShape",
+            Fields =
+            [
+                new LuaFieldTag(
+                    "Lookup",
+                    new LuaGenericType(
+                        "System.Collections.Generic.Dictionary",
+                        [
+                            new LuaNameType("string"),
+                            new LuaGenericType(
+                                "System.Collections.Generic.List",
+                                [new LuaUnionType([new LuaNameType("integer"), new LuaNameType("nil")])])
+                        ]),
+                    LuaAccessModifier.Public),
+                new LuaFieldTag(
+                    "Groups",
+                    new LuaArrayType(
+                        new LuaGenericType(
+                            "System.Collections.Generic.List",
+                            [new LuaNameType("integer")])),
+                    LuaAccessModifier.Public)
+            ]
+        };
+
+        var expected = Lines(
+            "---@meta",
+            "--- Auto-generated from Example",
+            "--- Namespace: Example.Core",
+            string.Empty,
+            "---@class Example.Types.GenericShape",
+            "---@field Lookup System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<integer | nil>>",
+            "---@field Groups System.Collections.Generic.List<integer>[]",
+            "CS.Example.Types.GenericShape = {}");
+
+        Assert.Equal(expected, Print(luaClass));
+    }
+
+    [Fact]
+    public void PrintsGenericConstructorsAndStaticMethods()
+    {
+        var returnType = new LuaGenericType("Example.Types.Box", [new LuaNameType("T")]);
+        var parameters = new List<LuaParameter>
+        {
+            new("generic0", new LuaNameType("userdata")),
+            new("value", new LuaNameType("T"))
+        };
+
+        var luaClass = new LuaClass
+        {
+            Name = "Example.Types.Box",
+            GenericParameters = ["T"],
+            Fields = [new LuaFieldTag("Value", new LuaNameType("T"), LuaAccessModifier.Public)],
+            Methods =
+            [
+                new LuaMethod
+                {
+                    Name = "Create",
+                    IsNodiscard = true,
+                    GenericParameters = [new LuaGenericParameter("T", null)],
+                    Parameters = parameters,
+                    ReturnTypes = [new LuaReturnType(returnType)]
+                }
+            ],
+            Constructors =
+            [
+                new LuaConstructor
+                {
+                    GenericParameters = [new LuaGenericParameter("T", null)],
+                    Parameters = parameters,
+                    ReturnTypes = [new LuaReturnType(returnType)]
+                }
+            ]
+        };
+
+        var expected = Lines(
+            "---@meta",
+            "--- Auto-generated from Example",
+            "--- Namespace: Example.Core",
+            string.Empty,
+            "---@class Example.Types.Box<T>",
+            "---@field Value T",
+            "CS.Example.Types.Box = {}",
+            string.Empty,
+            "---@nodiscard",
+            "---@generic T",
+            "---@param generic0 userdata",
+            "---@param value T",
+            "---@return Example.Types.Box<T>",
+            "function CS.Example.Types.Box.Create(generic0, value) end",
+            string.Empty,
+            "---@generic T",
+            "---@param generic0 userdata",
+            "---@param value T",
+            "---@return Example.Types.Box<T>",
+            "function CS.Example.Types.Box.__new(generic0, value) end");
+
+        Assert.Equal(expected, Print(luaClass));
+    }
+
+    [Fact]
     public void PrintsNamespacePlaceholderForGlobalTypes()
     {
         var file = new LuaFile

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using EmmyLuaDocxgen.Generation;
 using EmmyLuaDocxgen.Lua;
@@ -75,10 +76,44 @@ public sealed class TypeMapperTests
     }
 
     [Fact]
-    public void MapsGenericCollectionsToCompositeTypes()
+    public void MapsGenericTypesToGenericNames()
     {
-        Assert.Equal("userdata | { [integer]: integer } | (fun(): integer)", Print(typeof(List<int>)));
-        Assert.Equal("userdata", _mapper.GetQualifiedTypeName(typeof(List<int>)));
+        Assert.Equal("System.Collections.Generic.List<integer>", Print(typeof(List<int>)));
+        Assert.Equal("System.Collections.Generic.List", _mapper.GetQualifiedTypeName(typeof(List<int>)));
+        Assert.Equal(
+            "System.Collections.Generic.Dictionary<string, integer>",
+            Print(typeof(Dictionary<string, int>)));
+        Assert.Equal("System.Threading.Tasks.Task<integer>", Print(typeof(Task<int>)));
+        Assert.Equal(
+            "System.Collections.Generic.KeyValuePair<string, integer>",
+            Print(typeof(KeyValuePair<string, int>)));
+        Assert.Equal("System.ValueTuple<integer, string>", Print(typeof((int, string))));
+        Assert.Equal("System.Collections.Generic.List<integer | nil>", Print(typeof(List<int?>)));
+        Assert.Equal("System.Collections.Generic.List<integer>[]", Print(typeof(List<int>[])));
+    }
+
+    [Fact]
+    public void MapsGenericParametersToAllocatedNames()
+    {
+        var definition = typeof(GenericBox<>);
+        Type parameter = definition.GetGenericArguments()[0];
+
+        Assert.Equal("T", _mapper.GetGenericParameterNames(definition).Single());
+        Assert.Equal("T", _mapper.GetGenericParameterName(parameter));
+        Assert.Equal("T", Print(parameter));
+        Assert.Equal(
+            "EmmyLuaDocxgen.Tests.TypeMapperTests.GenericBox<integer>",
+            Print(typeof(GenericBox<int>)));
+    }
+
+    [Fact]
+    public void RenamesMethodGenericParametersThatCollideWithClassParameters()
+    {
+        MethodInfo method = typeof(Colliding<>).GetMethod(nameof(Colliding<>.Echo))!;
+
+        Assert.Equal("T", _mapper.GetGenericParameterNames(typeof(Colliding<>)).Single());
+        Assert.Equal("T2", _mapper.GetMethodGenericParameterNames(method).Single());
+        Assert.Equal("T2", _mapper.GetGenericParameterName(method.GetGenericArguments()[0]));
     }
 
     [Fact]
@@ -98,6 +133,18 @@ public sealed class TypeMapperTests
 
     private string Print(Type type, LuaTypePrecedence minimumPrecedence = LuaTypePrecedence.Function) =>
         LuaTypePrinter.Print(_mapper.MapRequired(type), minimumPrecedence);
+
+    private sealed class GenericBox<T>
+    {
+        public T Value { get; set; } = default!;
+    }
+
+#pragma warning disable CS0693
+    private sealed class Colliding<T>
+    {
+        public T Echo<T>(T value) => value;
+    }
+#pragma warning restore CS0693
 
     private sealed class Outer
     {

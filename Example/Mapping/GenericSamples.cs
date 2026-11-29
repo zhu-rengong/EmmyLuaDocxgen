@@ -3,8 +3,7 @@ using Example.Core;
 namespace Example.Mapping;
 
 /// <summary>
-/// Generic methods: class, reference type and struct constrained declarations are supported, interface constrained
-/// and unconstrained declarations are ignored by the generator.
+/// Generic methods: class, reference type, struct, interface and unconstrained declarations are supported.
 /// </summary>
 public class GenericSamples
 {
@@ -17,18 +16,44 @@ public class GenericSamples
         where TOut : class => fallback;
 
     /// <summary>
-    /// Negative case: an interface constraint is rejected by <c>IsSupportedGenericMethod</c>.
+    /// Interface constraint: emitted as <c>---@generic T : Example.Core.IEntity</c>.
     /// </summary>
     public T InterfaceBound<T>(T value) where T : IEntity => value;
 
     /// <summary>
-    /// Struct constraint: <c>System.ValueType</c> is a class, so the method is supported and the constraint becomes
+    /// Struct constraint: <c>System.ValueType</c> is a class, so the constraint becomes
     /// <c>---@generic T : System.ValueType</c>.
     /// </summary>
     public T StructBound<T>(T value) where T : struct => value;
 
     /// <summary>
-    /// Negative case: an unconstrained generic method is rejected by <c>IsSupportedGenericMethod</c>.
+    /// Unconstrained generic method: emitted without a generic constraint.
     /// </summary>
     public T Unbound<T>(T value) => value;
+}
+
+/// <summary>
+/// Generic type with instance members, static members and a constructor. The class type parameter is emitted on
+/// the <c>---@class</c> tag; constructors and static members also receive it as a leading <c>generic0</c> argument.
+/// </summary>
+public class GenericContainer<T>
+{
+    public static T Default = default!;
+
+    public GenericContainer(T value)
+    {
+        Value = value;
+    }
+
+    public T Value { get; }
+
+    public T Unwrap() => Value;
+
+    public TValue Echo<TValue>(TValue value) => value;
+
+    public static GenericContainer<T> Create(T value) => new(value);
+
+    public static int Count() => 1;
+
+    public static T Choose<TValue>(TValue value, T fallback) => fallback;
 }

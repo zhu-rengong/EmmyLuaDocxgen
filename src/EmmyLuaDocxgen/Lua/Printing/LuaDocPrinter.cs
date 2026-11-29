@@ -19,7 +19,7 @@ internal static class LuaDocPrinter
         LuaVisibilityTag visibilityTag => $"---@{visibilityTag.AccessModifier.ToName()}",
         LuaClassTag classTag => FormatClass(classTag),
         LuaEnumTag enumTag => $"---@enum {enumTag.Name}",
-        LuaAliasTag aliasTag => $"---@alias {aliasTag.Name} {LuaTypePrinter.Print(aliasTag.Type, LuaTypePrecedence.Function)}",
+        LuaAliasTag aliasTag => FormatAlias(aliasTag),
         LuaFieldTag fieldTag => FormatField(fieldTag),
         LuaIndexFieldTag indexFieldTag => FormatIndexField(indexFieldTag),
         LuaGenericTag genericTag => FormatGeneric(genericTag.Parameter),
@@ -39,9 +39,26 @@ internal static class LuaDocPrinter
         _ => throw new ArgumentOutOfRangeException(nameof(marker), marker, null)
     };
 
-    private static string FormatClass(LuaClassTag classTag) => classTag.BaseTypes.Count == 0
-        ? $"---@class {classTag.Name}"
-        : $"---@class {classTag.Name}: {string.Join(", ", classTag.BaseTypes)}";
+    private static string FormatClass(LuaClassTag classTag)
+    {
+        string genericParameters = classTag.GenericParameters.Count == 0
+            ? string.Empty
+            : $"<{string.Join(", ", classTag.GenericParameters)}>";
+        string baseTypes = classTag.BaseTypes.Count == 0
+            ? string.Empty
+            : $": {string.Join(", ", classTag.BaseTypes.Select(baseType => LuaTypePrinter.Print(baseType, LuaTypePrecedence.Function)))}";
+
+        return $"---@class {classTag.Name}{genericParameters}{baseTypes}";
+    }
+
+    private static string FormatAlias(LuaAliasTag aliasTag)
+    {
+        string genericParameters = aliasTag.GenericParameters.Count == 0
+            ? string.Empty
+            : $"<{string.Join(", ", aliasTag.GenericParameters)}>";
+
+        return $"---@alias {aliasTag.Name}{genericParameters} {LuaTypePrinter.Print(aliasTag.Type, LuaTypePrecedence.Function)}";
+    }
 
     private static string FormatField(LuaFieldTag fieldTag)
     {

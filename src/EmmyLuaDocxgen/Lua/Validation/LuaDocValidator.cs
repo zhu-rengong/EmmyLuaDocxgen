@@ -67,17 +67,20 @@ internal static class LuaDocValidator
     private static void ValidateClass(LuaClass luaClass, string context)
     {
         ValidateName(luaClass.Name, context);
+        ValidateGenericParameters(luaClass.GenericParameters, context);
 
         var classTags = luaClass.CreateDocBlock().Lines.OfType<LuaClassTag>().ToList();
 
-        if (classTags.Count != 1 || classTags[0].Name != luaClass.Name)
+        if (classTags.Count != 1
+            || classTags[0].Name != luaClass.Name
+            || !classTags[0].GenericParameters.SequenceEqual(luaClass.GenericParameters, StringComparer.Ordinal))
         {
-            throw new LuaDocValidationException($"{context}: class tag must declare 'CS.{luaClass.Name}'.");
+            throw new LuaDocValidationException($"{context}: class tag must describe the class and its generic parameters.");
         }
 
-        foreach (string baseType in luaClass.BaseTypes)
+        foreach (var baseType in luaClass.BaseTypes)
         {
-            ValidateName(baseType, $"{context}, base type '{baseType}'");
+            ValidateType(baseType, $"{context}, base type");
         }
 
         HashSet<string> fieldNames = new(StringComparer.Ordinal);
@@ -175,16 +178,34 @@ internal static class LuaDocValidator
     private static void ValidateDelegateAlias(LuaDelegateAlias delegateAlias, string context)
     {
         ValidateName(delegateAlias.Name, context);
+        ValidateGenericParameters(delegateAlias.GenericParameters, context);
+
+        var aliasTags = delegateAlias.CreateDocBlock().Lines.OfType<LuaAliasTag>().ToList();
+
+        if (aliasTags.Count != 1
+            || aliasTags[0].Name != delegateAlias.Name
+            || !aliasTags[0].GenericParameters.SequenceEqual(delegateAlias.GenericParameters, StringComparer.Ordinal))
+        {
+            throw new LuaDocValidationException($"{context}: alias tag must describe the alias and its generic parameters.");
+        }
+
         ValidateType(delegateAlias.Signature, context);
     }
 
     private static void ValidateCallable(LuaCallable callable, string context)
     {
+        HashSet<string> genericNames = new(StringComparer.Ordinal);
+
         foreach (var genericParameter in callable.GenericParameters)
         {
             string genericContext = $"{context}, generic parameter '{genericParameter.Name}'";
 
             ValidateName(genericParameter.Name, genericContext);
+
+            if (!genericNames.Add(genericParameter.Name))
+            {
+                throw new LuaDocValidationException($"{genericContext}: duplicate generic parameter name.");
+            }
 
             if (genericParameter.Constraint is not null)
             {
@@ -248,11 +269,42 @@ internal static class LuaDocValidator
                 ValidateType(tableType.KeyType, $"{context}, table key");
                 ValidateType(tableType.ValueType, $"{context}, table value");
                 break;
+            case LuaGenericType genericType:
+                ValidateName(genericType.Name, context);
+
+                if (genericType.Arguments.Count == 0)
+                {
+                    throw new LuaDocValidationException($"{context}: generic type requires at least one type argument.");
+                }
+
+                foreach (var argument in genericType.Arguments)
+                {
+                    ValidateType(argument, $"{context}, generic type argument");
+                }
+
+                break;
             case LuaFunctionType functionType:
                 ValidateFunction(functionType, context);
                 break;
             default:
                 throw new LuaDocValidationException($"{context}: unsupported type expression.");
+        }
+    }
+
+    private static void ValidateGenericParameters(IReadOnlyList<string> genericParameters, string context)
+    {
+        HashSet<string> names = new(StringComparer.Ordinal);
+
+        foreach (string name in genericParameters)
+        {
+            string parameterContext = $"{context}, generic parameter '{name}'";
+
+            ValidateName(name, parameterContext);
+
+            if (!names.Add(name))
+            {
+                throw new LuaDocValidationException($"{parameterContext}: duplicate generic parameter name.");
+            }
         }
     }
 

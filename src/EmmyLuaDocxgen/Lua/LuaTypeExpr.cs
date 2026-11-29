@@ -33,6 +33,11 @@ public sealed record LuaTableType(LuaTypeExpr KeyType, LuaTypeExpr ValueType) : 
     public override LuaTypePrecedence Precedence => LuaTypePrecedence.Atom;
 }
 
+public sealed record LuaGenericType(string Name, IReadOnlyList<LuaTypeExpr> Arguments) : LuaTypeExpr
+{
+    public override LuaTypePrecedence Precedence => LuaTypePrecedence.Atom;
+}
+
 public sealed record LuaFunctionType(
     IReadOnlyList<LuaParameter> Parameters,
     IReadOnlyList<LuaReturnType> ReturnTypes) : LuaTypeExpr

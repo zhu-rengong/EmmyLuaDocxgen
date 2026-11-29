@@ -9,7 +9,8 @@
       "path": "Example/bin/Debug/net8.0/Example.dll",
 
       // 类型过滤：支持 "*"、"Namespace.*" 通配符、完整类型名，以及用 "+" 表示的嵌套类型。
-      // 通配符会匹配所有符合条件的类型，新增示例类型时无需再改配置；
+      // 通配符会匹配所有符合条件的类型，包括泛型定义，新增示例类型时无需再改配置；
+      // 泛型类型使用 CLR 原名（含反引号 arity），例如 "Example.Types.Box`1"；
       // 根命名空间类型不在通配符范围内，必须写出完整类型名。
       "types": [
         "Example.*",
@@ -18,6 +19,7 @@
         "GlobalKind",
         // "Example.Core.IEntity",          // 完整类型名示例
         // "Example.Core.Entity+Metadata",  // 嵌套类型示例
+        // "Example.Types.Box`1",           // 泛型类型示例
       ],
     },
     {

@@ -2,7 +2,6 @@ using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using EmmyLuaDocxgen.Lua;
-using EmmyLuaDocxgen.Lua.Printing;
 
 namespace EmmyLuaDocxgen.Generation;
 
@@ -36,23 +35,46 @@ internal sealed class TypeMapper
             ["System.UIntPtr"] = "integer"
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    private readonly Dictionary<Type, LuaTypeExpr?> _mapCache = new();
+    private readonly GenericNameAllocator _genericNameAllocator;
+    private readonly Dictionary<Type, LuaTypeExpr?> _mapCache = [];
+    private readonly object _gate = new();
+
+    public TypeMapper()
+        : this(new GenericNameAllocator())
+    {
+    }
+
+    public TypeMapper(GenericNameAllocator genericNameAllocator)
+    {
+        _genericNameAllocator = genericNameAllocator;
+    }
 
     public LuaTypeExpr? MapType(Type type)
     {
-        if (!_mapCache.TryGetValue(type, out LuaTypeExpr? result))
+        lock (_gate)
         {
-            result = MapTypeInternal(type);
-            _mapCache[type] = result;
-        }
+            if (!_mapCache.TryGetValue(type, out LuaTypeExpr? result))
+            {
+                result = MapTypeInternal(type);
+                _mapCache[type] = result;
+            }
 
-        return result;
+            return result;
+        }
     }
 
     public LuaTypeExpr MapRequired(Type type) =>
         MapType(type) ?? throw new InvalidOperationException($"Type '{type}' cannot be mapped to a Lua type.");
 
     public string GetQualifiedTypeName(Type type) => TypeHelper.GetQualifiedTypeName(type);
+
+    public IReadOnlyList<string> GetGenericParameterNames(Type type) =>
+        _genericNameAllocator.GetTypeParameterNames(type);
+
+    public IReadOnlyList<string> GetMethodGenericParameterNames(MethodInfo method) =>
+        _genericNameAllocator.GetMethodParameterNames(method);
+
+    public string GetGenericParameterName(Type parameter) => _genericNameAllocator.GetParameterName(parameter);
 
     public bool TryGetCompatibleTypeName(Type type, [NotNullWhen(true)] out string? compatibleTypeName)
     {
@@ -73,9 +95,9 @@ internal sealed class TypeMapper
             return null;
         }
 
-        if (type.IsGenericMethodParameter)
+        if (type.IsGenericMethodParameter || type.IsGenericTypeParameter)
         {
-            return new LuaNameType(type.Name);
+            return new LuaNameType(GetGenericParameterName(type));
         }
 
         if (type.IsEnum)
@@ -119,45 +141,20 @@ internal sealed class TypeMapper
 
         string qualifiedName = GetQualifiedTypeName(type);
 
-        return qualifiedName == UserdataTypeName ? MapComposite(type) : new LuaNameType(qualifiedName);
-    }
-
-    private LuaTypeExpr MapComposite(Type type)
-    {
-        List<LuaTypeExpr> parts = [new LuaNameType(UserdataTypeName)];
-        HashSet<string> visitedIndexers = [];
-
-        foreach (var inheritedType in TypeHelper.GetInheritanceHierarchy(type))
+        if (type.IsGenericType)
         {
-            foreach (var property in inheritedType.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            if (string.IsNullOrEmpty(qualifiedName))
             {
-                if (property.GetIndexParameters() is not { Length: 1 } indexParameters)
-                {
-                    continue;
-                }
-
-                LuaTypeExpr keyType = MapRequired(indexParameters[0].ParameterType);
-
-                if (visitedIndexers.Add(LuaTypePrinter.Print(keyType, LuaTypePrecedence.Union)))
-                {
-                    parts.Add(new LuaTableType(keyType, MapRequired(property.PropertyType)));
-                }
+                return new LuaNameType(UserdataTypeName);
             }
+
+            return new LuaGenericType(
+                qualifiedName,
+                type.GetGenericArguments().Select(MapRequired).ToList());
         }
 
-        if (type.ImplementsGenericInterface(typeof(IEnumerable<>), out var enumerableImplementation))
-        {
-            parts.Add(CreateSequenceFunction(enumerableImplementation));
-        }
-
-        if (type.ImplementsGenericInterface(typeof(IEnumerator<>), out var enumeratorImplementation))
-        {
-            parts.Add(CreateSequenceFunction(enumeratorImplementation));
-        }
-
-        return parts.Count == 1 ? parts[0] : new LuaUnionType(parts);
+        return string.IsNullOrEmpty(qualifiedName)
+            ? new LuaNameType(UserdataTypeName)
+            : new LuaNameType(qualifiedName);
     }
-
-    private LuaFunctionType CreateSequenceFunction(Type genericInterfaceImplementation) =>
-        new([], [new LuaReturnType(MapRequired(genericInterfaceImplementation.GetGenericArguments()[0]))]);
 }

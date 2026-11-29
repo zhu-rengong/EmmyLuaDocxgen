@@ -13,7 +13,7 @@ function CS.Example.Members.AsyncSamples.PingAsync() end
 ---@nodiscard
 ---@async
 ---@param id integer
----@return userdata
+---@return System.Threading.Tasks.Task<integer>
 function CS.Example.Members.AsyncSamples.LoadAsync(id) end
 
 ---@nodiscard
@@ -24,7 +24,7 @@ function CS.Example.Members.AsyncSamples.FlushAsync() end
 ---@nodiscard
 ---@async
 ---@param key string
----@return userdata
+---@return System.Threading.Tasks.ValueTask<string>
 function CS.Example.Members.AsyncSamples.ReadAsync(key) end
 
 ---@async
@@ -105,8 +105,8 @@ function CS.Example.Members.FieldSamples.Fill() end
 function CS.Example.Members.FieldSamples.__new() end
 
 ---@class Example.Members.IndexerSamples
----@field private _values userdata | { [integer]: string } | (fun(): string)
----@field private _byPriority userdata | { [Example.Enums.Priority]: string } | (fun(): userdata)
+---@field private _values System.Collections.Generic.List<string>
+---@field private _byPriority System.Collections.Generic.Dictionary<Example.Enums.Priority, string>
 ---@field [integer] string
 ---@field [string] string
 ---@field [Example.Enums.Priority] string

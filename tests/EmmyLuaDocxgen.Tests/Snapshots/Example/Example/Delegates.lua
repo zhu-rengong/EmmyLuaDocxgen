@@ -10,12 +10,17 @@
 
 ---@alias Example.Delegates.BatchHandler fun(...: integer)
 
+---@alias Example.Delegates.GenericFactory<T> fun(): T
+
+---@alias Example.Delegates.GenericConverter<T, TResult> fun(value: T): TResult
+
 ---@class Example.Delegates.DelegateHolder
 ---@field OnNotify fun(message: string)
 ---@field Selector fun(entity: Example.Core.IEntity, weight: integer): integer
 ---@field Filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
 ---@field Batch fun(...: integer)
 ---@field Factory fun(): integer
+---@field Converter fun(value: integer): string
 ---@field Callback fun(value: integer): integer
 CS.Example.Delegates.DelegateHolder = {}
 

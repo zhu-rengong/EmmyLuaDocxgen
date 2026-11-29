@@ -12,9 +12,9 @@
 
 ### 类型声明
 
-- `@class name: base, interface, ...`：类与接口；只保留 `System.Object`/`System.ValueType` 之外的基类，以及同一程序集内声明的接口
+- `@class name<T>: base<T>, interface<T>, ...`：类、接口与结构体；支持泛型参数与泛型基类型，只保留 `System.Object`/`System.ValueType` 之外的基类，以及同一程序集内声明的接口
 - `@enum name`：枚举，映射为常量成员表
-- `@alias name fun(...)`：委托类型
+- `@alias name<T> fun(...)`：委托类型，泛型委托生成带泛型参数的别名
 - `@operator`：运算符重载，支持 `add`、`sub`、`mul`、`div`、`unm`
 
 ### 成员呈现
@@ -28,20 +28,21 @@
 | 属性 / 字段 | `---@field [可见性] Name type` |
 | 索引器 | `---@field [keyType] valueType` |
 
-- 支持重载、`async`、泛型方法、可选参数、`params` 可变参数与 `out` 参数（移入 `@return`）
+- 支持重载、`async`、全部泛型方法（含接口约束与无约束）、可选参数、`params` 可变参数与 `out` 参数（移入 `@return`）
+- 泛型类的构造器与静态成员把类泛型实参作为前置 `generic0`、`generic1`… 参数；实例成员依赖接收者实例化类型回代类泛型
 - 不再生成 `get_`/`set_` 访问器 stub，属性通过 `@field` 读写
 
 ### 注解覆盖
 
 `@meta`、`@class`、`@enum`、`@alias`、`@field`、`@operator`、`@generic`、`@overload`、`@param`、`@return`、`@nodiscard`、`@async`、`@deprecated`、`@private`、`@protected`、`@package`
 
-### 复合类型映射
+### 类型映射
 
 - `TValue this[TKey idx]`：`{ [TKey]: TValue }`
-- `IEnumerable<T>`、`IEnumerator<T>`：`fun(): T`
+- 泛型类型：输出完整泛型名，例如 `List<int>` 为 `System.Collections.Generic.List<integer>`、`Task<int>` 为 `System.Threading.Tasks.Task<integer>`
 - `Nullable<T>`：`T | nil`
-- 委托类型：`fun(...)`
-- 无法识别的 `userdata`：映射为复合类型，提供更精确的代码提示
+- 委托类型：`fun(...)`；泛型委托定义同时生成 `@alias name<T>`
+- `object` 与无法命名的类型：`userdata`
 
 ## 使用方法
 
@@ -60,6 +61,7 @@
       // 类型过滤器
       "types": [
         "Namespace.Type1",
+        "Namespace.GenericType`1",
         "Namespace.*",
         "*"
       ],
@@ -75,11 +77,12 @@
 
 - `assemblies` - 要加载的程序集列表，至少一项
   - `path` - DLL 文件路径（相对路径以运行生成器时的当前工作目录为基准）
-  - `types` - 要生成文档的类型列表，至少一项（不支持泛型类型）
+  - `types` - 要生成文档的类型列表，至少一项
     - `"NS1.NS2.ClassName"` - 完整类型名
     - `"NS1.NS2.ClassName+NestedClass"` - 嵌套类型
-    - `"NS1.NS2.*"` - 命名空间下的全部类型
-    - `"*"` - 程序集中的全部类型
+    - ``"NS1.NS2.GenericType`1"`` - 泛型类型，使用 CLR 原名与反引号 arity
+    - `"NS1.NS2.*"` - 命名空间下的全部类型（包括泛型定义）
+    - `"*"` - 程序集中的全部类型（包括泛型定义）
 - `outputDir` - 输出目录（默认为 `output`，可用 `--output` 覆盖）
 
 ### 2. 运行生成器
@@ -147,15 +150,15 @@ dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 
 示例按场景分组，每类场景都有多个示例：
 
-- 类型形态：sealed、abstract、static、结构体、接口继承、外部基类、闭合泛型基类与无公共构造器的类型
+- 类型形态：sealed、abstract、static、结构体、接口继承、外部基类、泛型类/接口/结构体、嵌套泛型类型、泛型基类与无公共构造器的类型
 - 枚举：显式值与负值、重复值别名、`byte` 标志位、`long` 底层、空枚举与嵌套枚举
-- 委托：无返回值、有返回值、可选参数、可变参数、作为成员类型的泛型委托与嵌套委托声明
+- 委托：无返回值、有返回值、可选参数、可变参数、泛型委托别名、作为成员类型的泛型委托与嵌套委托声明
 - 成员：自动/只读/私有 setter/静态/init/计算/虚/重写/抽象属性；const、static readonly 与枚举/委托类型字段；integer/string/枚举键索引器；类与结构体运算符；构造器重载；可见性注解；显式接口实现
-- 方法：重载、`ref`/`in` 参数、多个 `out` 参数、class/引用类型/struct 约束的泛型方法、`async` 的 `Task`/`Task<T>`/`ValueTask`/`ValueTask<T>`/`void`、可选与可变参数、Lua 关键字转义
-- 类型映射：全部基础类型、嵌套数组与可空数组、委托数组、`List<T>`/`Dictionary<TKey, TValue>`/`HashSet<T>`/`Queue<T>`/`Stack<T>`/`IReadOnlyList<T>`/`IEnumerable<T>`/`IEnumerator<T>`、键值对、元组、外部 CLR 类型与复合 `userdata` 联合
+- 方法：重载、`ref`/`in` 参数、多个 `out` 参数、class/引用类型/struct/接口/无约束的泛型方法、泛型类的实例与静态泛型方法、`async` 的 `Task`/`Task<T>`/`ValueTask`/`ValueTask<T>`/`void`、可选与可变参数、Lua 关键字转义
+- 类型映射：全部基础类型、嵌套数组与可空数组、委托数组、`List<T>`/`Dictionary<TKey, TValue>`/`HashSet<T>`/`Queue<T>`/`Stack<T>`/`IReadOnlyList<T>`/`IEnumerable<T>`/`IEnumerator<T>`、键值对、元组、外部 CLR 类型与泛型完整名称
 - 命名空间与程序集：三层深层命名空间、输出到 `-.lua` 的根命名空间类型、两个程序集与两端共用的命名空间
 
-示例中还刻意保留了以下声明，用于说明生成器会忽略哪些形态：泛型类型、接口约束与无约束的泛型方法、多维索引器、非公开构造器、首个操作数不是声明类型的运算符，以及其他程序集中声明的接口与基类型。
+示例中还刻意保留了以下声明，用于说明生成器会忽略哪些形态：多维索引器、非公开构造器、首个操作数不是声明类型的运算符，以及其他程序集中声明的接口与基类型。
 
 ### 5. 生成示例
 
@@ -184,9 +187,12 @@ dotnet test
 - `CS.Namespace.Type` 代表 LuaCs 中 `LuaUserData.CreateStatic("Namespace.Type")` 返回的静态 userdata，因此实例通过 `CS.Namespace.Type.__new(...)` 创建
 - 成员一律用 `.` 调用，这也是 LuaCs 自身 Lua 代码调用 C# userdata 的写法；MoonSharp 运行期也接受 `:`（会跳过首个 `self`），但注解按 `.` 声明，用 `:` 调用会被 LuaLS 判为多传一个实参
 - 泛型方法把类型实参作为前置参数，命名为 `generic0`、`generic1`…，与 MoonSharp 的 `GenericMethodMemberDescriptor` 一致
+- 泛型类的构造器与静态成员同样使用前置 `generic0`、`generic1`… 参数，顺序为“类泛型参数在前、方法泛型参数在后”；实例成员的类泛型由接收者实例化类型回代
+- 类级泛型约束无法用 LuaLS 的 `@class` 语法表达，因此不会输出；方法、构造器与静态成员的 `@generic` 约束优先取基类，其次接口，`struct` 输出为 `System.ValueType`，`class` 输出为 `userdata`
+- 外部泛型类型输出完整泛型名，不会为未生成声明的类型补写结构成员；同名不同 arity 的类型在文档名上会去掉 arity，LuaLS 会合并到同一全局名，生成时会记录警告
 - 只采集公共实例构造器，抽象类与无公共构造器的类型不生成 `__new`
 - Lua 关键字会自动转义（如 `and` 转为 `__and__`）
-- 无法映射为具体 Lua 类型的成员类型会降级为 `userdata`
+- `object` 与无法命名的成员类型会降级为 `userdata`
 - 编译器生成的成员与类型会被自动过滤
 - 运算符重载的第一个参数类型必须与声明类相同
 - 不支持多维索引器

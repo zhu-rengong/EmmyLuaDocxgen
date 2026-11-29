@@ -6,6 +6,7 @@ namespace EmmyLuaDocxgen.Generation;
 internal static class SignatureBuilder
 {
     private const string NilTypeName = "nil";
+    private const string ValueTypeName = "System.ValueType";
 
     private static readonly HashSet<string> LuaKeywords = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -16,16 +17,13 @@ internal static class SignatureBuilder
     public static List<LuaParameter> GenerateParameters(
         MethodBase method,
         TypeMapper typeMapper,
-        bool prependGenericArgs = false)
+        int leadingGenericCount = 0)
     {
         var parameters = new List<LuaParameter>();
 
-        if (prependGenericArgs)
+        for (int i = 0; i < leadingGenericCount; i++)
         {
-            for (int i = 0; i < method.GetGenericArguments().Length; i++)
-            {
-                parameters.Add(new LuaParameter($"generic{i}", new LuaNameType(TypeMapper.UserdataTypeName)));
-            }
+            parameters.Add(new LuaParameter($"generic{i}", new LuaNameType(TypeMapper.UserdataTypeName)));
         }
 
         parameters.AddRange(
@@ -64,36 +62,65 @@ internal static class SignatureBuilder
         return [new LuaReturnType(mainReturnType ?? new LuaNameType(NilTypeName)), .. outReturnTypes];
     }
 
+    public static List<LuaGenericParameter> GenerateGenericParameters(MethodInfo method, TypeMapper typeMapper) =>
+        GenerateGenericParameters(method.GetGenericArguments(), typeMapper);
+
     public static List<LuaGenericParameter> GenerateGenericParameters(
-        MethodInfo method,
-        TypeMapper typeMapper,
-        bool checkGeneric = true)
+        IReadOnlyList<Type> genericArguments,
+        TypeMapper typeMapper)
     {
-        if (checkGeneric && !TypeHelper.IsSupportedGenericMethod(method))
+        var parameters = new List<LuaGenericParameter>(genericArguments.Count);
+
+        foreach (Type genericArgument in genericArguments)
         {
-            return [];
+            parameters.Add(new LuaGenericParameter(
+                typeMapper.GetGenericParameterName(genericArgument),
+                GenerateGenericConstraint(genericArgument, typeMapper)));
         }
 
-        return method.GetGenericArguments()
-            .Select(genericArgument => new LuaGenericParameter(
-                genericArgument.Name,
-                GenerateGenericConstraint(genericArgument, typeMapper)))
-            .ToList();
+        return parameters;
     }
 
     private static LuaTypeExpr? GenerateGenericConstraint(Type genericArgument, TypeMapper typeMapper)
     {
+        Type? baseConstraint = null;
+        Type? interfaceConstraint = null;
+        Type? genericParameterConstraint = null;
+
         foreach (Type constraint in genericArgument.GetGenericParameterConstraints())
         {
             if (constraint.IsClass)
             {
-                return new LuaNameType(typeMapper.GetQualifiedTypeName(constraint));
+                baseConstraint ??= constraint;
+            }
+            else if (constraint.IsInterface)
+            {
+                interfaceConstraint ??= constraint;
+            }
+            else if (constraint.IsGenericParameter)
+            {
+                genericParameterConstraint ??= constraint;
             }
         }
 
-        return genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.ReferenceTypeConstraint)
-            ? new LuaNameType(TypeMapper.UserdataTypeName)
-            : null;
+        Type? selectedConstraint = baseConstraint ?? interfaceConstraint ?? genericParameterConstraint;
+
+        if (selectedConstraint is not null)
+        {
+            return typeMapper.MapRequired(selectedConstraint);
+        }
+
+        if (genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.ReferenceTypeConstraint))
+        {
+            return new LuaNameType(TypeMapper.UserdataTypeName);
+        }
+
+        if (genericArgument.GenericParameterAttributes.HasFlag(GenericParameterAttributes.NotNullableValueTypeConstraint))
+        {
+            return new LuaNameType(ValueTypeName);
+        }
+
+        return null;
     }
 
     private static string EscapeLuaKeyword(string name) => LuaKeywords.Contains(name) ? $"__{name}__" : name;

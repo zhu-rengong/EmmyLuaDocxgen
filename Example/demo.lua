@@ -39,7 +39,7 @@ end
 -- 数组：---@field Resistances integer[]
 hero.Resistances[1] = 10
 
--- 泛型集合：userdata | { [integer]: string } | (fun(): string)，用 @as 收窄后索引
+-- 外部泛型：System.Collections.Generic.List<string>，用 @as 收窄后索引
 local traits = hero.Traits --[[@as { [integer]: string }]]
 traits[1] = "Brave"
 
@@ -61,7 +61,7 @@ hero.OnHit = function(sender, damageType, amount)
 end
 hero.RaiseHit(element, damage)
 
--- 异步方法：---@async，Task<T> 映射为 userdata
+-- 异步方法：---@async，Task<T> 输出为 System.Threading.Tasks.Task<integer>
 local pending = hero.LoadAsync("data/hero.json")
 print(pending)
 
@@ -72,13 +72,13 @@ local first = field[1]
 local byName = field["Hero"]
 print(first.Name, byName and byName.Name)
 
--- 集合属性：userdata | (fun(): Example.Battle.BattleEntity)
+-- 集合属性：System.Collections.Generic.IEnumerable<Example.Battle.BattleEntity>
 local aliveIterator = field.AliveEntities --[[@as fun(): Example.Battle.BattleEntity]]
 for entity in aliveIterator() do
     print(entity.Name, entity.Health)
 end
 
--- 字典属性：userdata | { [string]: integer } | (fun(): userdata)
+-- 字典属性：System.Collections.Generic.Dictionary<string, integer>
 local scores = field.Scores --[[@as { [string]: integer }]]
 scores["Hero"] = 100
 
@@ -99,6 +99,11 @@ print(d.Length)
 local created = Core.Entity.Create(Battle.BattleEntity)
 print(created.Name)
 
+-- 接口约束与无约束泛型方法同样生成 ---@generic
+local entityBound = Mapping.GenericSamples.InterfaceBound(Core.IEntity, hero)
+local unbound = Mapping.GenericSamples.Unbound(Core.IEntity, hero)
+print(entityBound, unbound)
+
 -- 委托参数：EntityFilter 是函数类型别名
 ---@param entity Example.Core.IEntity
 ---@param minLevel integer
@@ -112,8 +117,26 @@ field.Find(eliteFilter)
 -- 类型形态：sealed 类有 __new，抽象类与只有非公开构造器的类型没有 __new
 local enemy = Types.SealedEnemy.__new("slime")
 print(enemy.Bounty)
-local boxed = Types.IntBox.__new(3) -- 泛型基类 Box<int> 映射为 userdata 并收集继承成员
+local boxed = Types.IntBox.__new(3) -- 泛型基类 Box<integer>，Value 由基类声明提供
 print(boxed.Value + boxed.Doubled)
+
+-- 泛型类：实例成员的类级 T 由接收者回代；构造与静态成员把类型实参作为前置 generic0
+local genericContainer = Mapping.GenericContainer.__new(Core.IEntity, hero)
+---@type Example.Mapping.GenericContainer<Example.Core.Entity>
+local typedContainer = genericContainer
+print(typedContainer.Value, typedContainer.Unwrap())
+
+-- 泛型接口与泛型委托别名
+---@type Example.Types.IRepository<Example.Core.Entity>
+local repository = Types.Repository.__new(Core.IEntity)
+repository.Add(hero)
+print(repository.Count, repository.Get(1))
+
+---@type Example.Delegates.GenericConverter<integer, string>
+local converter = function(value)
+    return tostring(value)
+end
+print(converter(1))
 local fallback = Types.NoPublicCtor.Create()
 print(fallback.Tag)
 Types.UnitRegistry.Register()

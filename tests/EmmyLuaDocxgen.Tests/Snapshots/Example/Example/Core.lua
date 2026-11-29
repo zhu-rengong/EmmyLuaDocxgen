@@ -72,7 +72,7 @@ function CS.Example.Core.GameMath.Lerp(from, to, t) end
 function CS.Example.Core.GameMath.Sum(...) end
 
 ---@nodiscard
----@param entities userdata | (fun(): Example.Core.IEntity)
+---@param entities System.Collections.Generic.IEnumerable<Example.Core.IEntity>
 ---@param filter fun(entity: Example.Core.IEntity, minLevel?: integer): boolean
 ---@return boolean
 function CS.Example.Core.GameMath.Any(entities, filter) end

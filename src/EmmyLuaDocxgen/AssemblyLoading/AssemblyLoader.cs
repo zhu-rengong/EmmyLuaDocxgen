@@ -94,7 +94,7 @@ internal sealed class AssemblyLoader
 
         var types = assembly.GetTypes()
             .Concat(GetForwardedTypes(assembly))
-            .Where(type => !type.IsGenericType && !type.IsSpecialName
+            .Where(type => !type.IsSpecialName
                 && !TypeHelper.IsCompilerGenerated(type)
                 && !TypeHelper.HasCustomAttribute(type, GeneratedCodeAttributeName));
 
@@ -108,8 +108,8 @@ internal sealed class AssemblyLoader
             foreach (string filter in typeFilters)
             {
                 if (filter.Contains('*')
-                    ? TypeHelper.GetQualifiedTypeName(type).MatchesWildcard(filter)
-                    : type == assembly.GetType(filter))
+                    ? TypeHelper.GetFilterName(type).MatchesWildcard(filter)
+                    : type == assembly.GetType(filter) || TypeHelper.GetFilterName(type) == filter)
                 {
                     filterUnused.Remove(filter);
                     return true;

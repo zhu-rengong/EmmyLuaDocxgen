@@ -4,7 +4,9 @@ namespace EmmyLuaDocxgen.Lua;
 
 public sealed record LuaClass : LuaType
 {
-    public IReadOnlyList<string> BaseTypes { get; init; } = [];
+    public IReadOnlyList<string> GenericParameters { get; init; } = [];
+
+    public IReadOnlyList<LuaTypeExpr> BaseTypes { get; init; } = [];
 
     public bool IsDeprecated { get; init; }
 
@@ -27,7 +29,7 @@ public sealed record LuaClass : LuaType
             block.Add(new LuaMarkerTag(LuaMarker.Deprecated));
         }
 
-        block.Add(new LuaClassTag(Name, BaseTypes));
+        block.Add(new LuaClassTag(Name, GenericParameters, BaseTypes));
         block.AddRange(Fields);
         block.AddRange(Indexers);
         block.AddRange(Operators);

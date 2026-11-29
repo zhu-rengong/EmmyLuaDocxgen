@@ -1,7 +1,7 @@
 namespace Example.Mapping;
 
 /// <summary>
-/// Generic collection shapes: every closed generic type is mapped to a composite <c>userdata</c> union.
+/// Generic collection shapes: every generic type is emitted with its full generic name and type arguments.
 /// </summary>
 public class CollectionSamples
 {

@@ -100,8 +100,8 @@ public class NoPublicCtor
 }
 
 /// <summary>
-/// Generic base type: <c>Box&lt;int&gt;</c> is closed, so the base type becomes <c>userdata</c> and the inherited
-/// members of <c>Box&lt;int&gt;</c> and <c>object</c> are collected into the derived type.
+/// Generic base type: <c>Box&lt;int&gt;</c> is emitted as <c>Box&lt;integer&gt;</c>; inherited members come from the
+/// generic base declaration instead of being copied into the derived type.
 /// </summary>
 public class Box<T>
 {
@@ -138,9 +138,93 @@ public static class UnitRegistry
 }
 
 /// <summary>
-/// Negative case: generic types are removed by the loader, so this declaration never reaches the output.
+/// Generic type declaration: emitted as <c>---@class Example.Types.GenericBox&lt;T&gt;</c>.
 /// </summary>
 public class GenericBox<T>
 {
     public T Value { get; set; } = default!;
+}
+
+/// <summary>
+/// Generic interface inheritance: every interface is emitted with its type arguments.
+/// </summary>
+public interface IRepository<T>
+{
+    int Count { get; }
+
+    void Add(T value);
+
+    T Get(int index);
+}
+
+public interface IReadOnlyRepository<T> : IRepository<T>
+{
+    bool Contains(T value);
+}
+
+/// <summary>
+/// Generic interface implementation plus a static factory whose class type parameters become leading arguments.
+/// </summary>
+public sealed class Repository<T> : IReadOnlyRepository<T>
+{
+    private readonly List<T> _items = [];
+
+    public int Count => _items.Count;
+
+    public void Add(T value) => _items.Add(value);
+
+    public T Get(int index) => _items[index];
+
+    public bool Contains(T value) => _items.Contains(value);
+
+    public static Repository<T> Empty() => new();
+}
+
+/// <summary>
+/// Generic type with two parameters: fields, a constructor and a static factory.
+/// </summary>
+public sealed class Pair<TKey, TValue>
+{
+    public Pair(TKey key, TValue value)
+    {
+        Key = key;
+        Value = value;
+    }
+
+    public TKey Key { get; }
+
+    public TValue Value { get; }
+
+    public Pair<TValue, TKey> Swap() => new(Value, Key);
+
+    public static Pair<TKey, TValue> Create(TKey key, TValue value) => new(key, value);
+}
+
+/// <summary>
+/// Generic struct: the class type parameter is emitted on the declaration, while struct constraints are not expressible.
+/// </summary>
+public struct GenericMeter<T>
+    where T : struct
+{
+    public GenericMeter(T value)
+    {
+        Value = value;
+    }
+
+    public T Value { get; }
+
+    public static GenericMeter<T> Of(T value) => new(value);
+}
+
+/// <summary>
+/// Nested generic type: the enclosing type parameter and the nested type parameter are both emitted.
+/// </summary>
+public class NestedGenericOuter<TOuter>
+{
+    public class Inner<TInner>
+    {
+        public TOuter OuterValue = default!;
+
+        public TInner InnerValue = default!;
+    }
 }
