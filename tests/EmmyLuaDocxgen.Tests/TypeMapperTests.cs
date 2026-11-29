@@ -54,6 +54,12 @@ public sealed class TypeMapperTests
     }
 
     [Fact]
+    public void MapsPointerTypesToUserdata()
+    {
+        Assert.Equal("userdata", Print(typeof(int).MakePointerType()));
+    }
+
+    [Fact]
     public void MapsArraysWithPrecedence()
     {
         Assert.Equal("integer[]", Print(typeof(int[])));
@@ -169,6 +175,7 @@ public sealed class TypeMapperTests
         mapper.MapRequired(typeof(int?));
         mapper.MapRequired(typeof(Func<int, string>));
         mapper.MapRequired(typeof(int[]));
+        mapper.MapRequired(typeof(int).MakePointerType());
         mapper.MapRequired(genericParameter);
 
         Assert.Empty(registry.GetStubs());

@@ -31,6 +31,46 @@
         "Example.Core.SharedMarker",
       ],
     },
+    {
+      // .NET 运行时程序集：runtime: 前缀由生成器解析为当前 .NET 运行时目录，跨平台可用。
+      // 这里生成当前示例注解中出现的常见 BCL 类型，避免它们只作为空类占位。
+      "path": "runtime:System.Private.CoreLib.dll",
+      "types": [
+        "System.Collections.Generic.Dictionary`2",
+        "System.Collections.Generic.HashSet`1",
+        "System.Collections.Generic.IEnumerable`1",
+        "System.Collections.Generic.IEnumerator`1",
+        "System.Collections.Generic.IReadOnlyList`1",
+        "System.Collections.Generic.KeyValuePair`2",
+        "System.Collections.Generic.List`1",
+        "System.Collections.Generic.Queue`1",
+        "System.DateTime",
+        "System.DateTimeOffset",
+        "System.Exception",
+        "System.Guid",
+        "System.Threading.Tasks.Task",
+        "System.Threading.Tasks.Task`1",
+        "System.Threading.Tasks.ValueTask",
+        "System.Threading.Tasks.ValueTask`1",
+        "System.TimeSpan",
+        "System.ValueTuple`2",
+        "System.ValueType",
+        "System.Version",
+      ],
+    },
+    {
+      // Stack<T> 位于 System.Collections；Uri 位于 System.Private.Uri。
+      "path": "runtime:System.Collections.dll",
+      "types": [
+        "System.Collections.Generic.Stack`1",
+      ],
+    },
+    {
+      "path": "runtime:System.Private.Uri.dll",
+      "types": [
+        "System.Uri",
+      ],
+    },
   ],
 
   // 输出目录，基准同样是当前工作目录；仓库根的 output/ 已被 .gitignore 忽略。

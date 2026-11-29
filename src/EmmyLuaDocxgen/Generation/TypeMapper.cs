@@ -107,6 +107,11 @@ internal sealed class TypeMapper
             return new LuaNameType(GetGenericParameterName(type));
         }
 
+        if (type.IsPointer || type.IsFunctionPointer)
+        {
+            return new LuaNameType(UserdataTypeName);
+        }
+
         if (type.IsEnum)
         {
             string enumName = GetQualifiedTypeName(type);

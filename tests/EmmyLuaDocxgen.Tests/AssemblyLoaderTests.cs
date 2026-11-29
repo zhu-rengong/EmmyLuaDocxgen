@@ -54,6 +54,24 @@ public sealed class AssemblyLoaderTests
     }
 
     [Fact]
+    public void LoadsRuntimeAssemblyByPrefix()
+    {
+        var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
+            .LoadAssembly(new AssemblyOptions
+            {
+                Path = "runtime:System.Private.CoreLib.dll",
+                Types = ["System.DateTime"]
+            });
+
+        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
+        using (success)
+        {
+            var type = Assert.Single(success.Types);
+            Assert.Equal("System.DateTime", type.FullName);
+        }
+    }
+
+    [Fact]
     public void LoadsGenericTypeByClrName()
     {
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())

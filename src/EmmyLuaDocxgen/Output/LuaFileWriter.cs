@@ -108,15 +108,25 @@ internal sealed class LuaFileWriter
     private void LogDuplicateTypeNames(LuaFile luaFile)
     {
         var duplicateNames = luaFile.Namespace.LuaTypes
-            .GroupBy(luaType => luaType.Name, StringComparer.Ordinal)
+            .GroupBy(luaType => (Name: luaType.Name, Arity: GetGenericArity(luaType)))
             .Where(group => group.Count() > 1)
             .Select(group => group.Key);
 
-        foreach (string name in duplicateNames)
+        foreach (var duplicate in duplicateNames)
         {
-            _logger.LogWarning("Duplicate Lua type name: {TypeName}", name);
+            _logger.LogWarning(
+                "Duplicate Lua type name: {TypeName} (arity {Arity})",
+                duplicate.Name,
+                duplicate.Arity);
         }
     }
+
+    private static int GetGenericArity(LuaType luaType) => luaType switch
+    {
+        LuaClass luaClass => luaClass.GenericParameters.Count,
+        LuaDelegateAlias delegateAlias => delegateAlias.GenericParameters.Count,
+        _ => 0
+    };
 
     public IReadOnlyCollection<string> GetGeneratedFiles() => _generatedFiles;
 }

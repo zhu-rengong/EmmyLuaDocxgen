@@ -77,7 +77,7 @@ Create a JSONC configuration file (see `config.jsonc` at the repository root). C
 #### Configuration reference
 
 - `assemblies` - Assemblies to load, at least one entry
-  - `path` - Path to the DLL file (relative paths are resolved against the current working directory)
+  - `path` - Path to the DLL file (relative paths are resolved against the current working directory); the `runtime:` prefix resolves against the current .NET runtime directory, e.g. `runtime:System.Private.CoreLib.dll`
   - `types` - Types to generate, at least one filter
     - `"NS1.NS2.ClassName"` - Full type name
     - `"NS1.NS2.ClassName+NestedClass"` - Nested type
@@ -126,6 +126,19 @@ output/
 │   └── Example/
 │       ├── Core.lua
 │       └── Second.lua
+├── System.Collections/
+│   └── System/
+│       └── Collections/
+│           └── Generic.lua
+├── System.Private.CoreLib/
+│   ├── System.lua
+│   └── System/
+│       ├── Collections/
+│       │   └── Generic.lua
+│       └── Threading/
+│           └── Tasks.lua
+├── System.Private.Uri/
+│   └── System.lua
 └── global.lua
 ```
 
@@ -137,7 +150,7 @@ output/
 
 ### 4. Try the bundled example
 
-The repository ships with two sample assemblies (`Example/` and `Example.Second/`) and a ready-to-use `config.jsonc`:
+The repository ships with two sample assemblies (`Example/` and `Example.Second/`), common BCL types loaded through `runtime:` paths (`System.Private.CoreLib`, `System.Collections`, `System.Private.Uri`), and a ready-to-use `config.jsonc`:
 
 ```bash
 # 1) Build both sample assemblies
@@ -148,7 +161,7 @@ dotnet build Example.Second/Example.Second.csproj
 dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 ```
 
-The generated files are written under `output/Example/` and `output/Example.Second/` together with the merged `output/global.lua`; the full tree is listed in the output layout above. Open `Example/demo.lua` in an editor with LuaLS to see completions and hover hints; the root `.luarc.json` disables gitignore filtering so the ignored `output/` directory is still indexed.
+The generated files are written under `output/Example/`, `output/Example.Second/` and the BCL assembly directories together with the merged `output/global.lua`; the full tree is listed in the output layout above. Open `Example/demo.lua` in an editor with LuaLS to see completions and hover hints; the root `.luarc.json` disables gitignore filtering so the ignored `output/` directory is still indexed.
 
 The sample covers, with several examples per scenario:
 

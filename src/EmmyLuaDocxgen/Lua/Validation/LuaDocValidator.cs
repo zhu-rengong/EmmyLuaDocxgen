@@ -14,7 +14,7 @@ internal static class LuaDocValidator
         new[] { "add", "sub", "mul", "div", "unm" }.ToFrozenSet(StringComparer.Ordinal);
 
     private static readonly FrozenSet<char> InvalidNameCharacters =
-        new[] { ':', ',', '(', ')', '[', ']', '{', '}', '|', '?', '#' }.ToFrozenSet();
+        new[] { ':', ',', '(', ')', '[', ']', '{', '}', '|', '?', '#', '*', '&' }.ToFrozenSet();
 
     public static void Validate(LuaFile file)
     {

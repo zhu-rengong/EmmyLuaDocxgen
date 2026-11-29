@@ -10,6 +10,7 @@ namespace EmmyLuaDocxgen.AssemblyLoading;
 internal sealed class AssemblyLoader
 {
     private const string GeneratedCodeAttributeName = "System.CodeDom.Compiler.GeneratedCodeAttribute";
+    private const string RuntimePathPrefix = "runtime:";
 
     private readonly ILogger<AssemblyLoader> _logger;
 
@@ -20,7 +21,7 @@ internal sealed class AssemblyLoader
 
     public AssemblyLoadResult LoadAssembly(AssemblyOptions config)
     {
-        var assemblyPath = Path.GetFullPath(config.Path);
+        var assemblyPath = ResolveAssemblyPath(config.Path);
         _logger.LogInformation("Loading assembly: {AssemblyPath}", assemblyPath);
 
         if (!File.Exists(assemblyPath))
@@ -50,6 +51,11 @@ internal sealed class AssemblyLoader
             return AssemblyLoadResult.Failed;
         }
     }
+
+    private static string ResolveAssemblyPath(string path) =>
+        path.StartsWith(RuntimePathPrefix, StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), path[RuntimePathPrefix.Length..])
+            : Path.GetFullPath(path);
 
     private static MetadataLoadContext CreateMetadataLoadContext(string assemblyPath)
     {

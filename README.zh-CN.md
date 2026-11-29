@@ -77,7 +77,7 @@
 #### 配置说明
 
 - `assemblies` - 要加载的程序集列表，至少一项
-  - `path` - DLL 文件路径（相对路径以运行生成器时的当前工作目录为基准）
+  - `path` - DLL 文件路径（相对路径以运行生成器时的当前工作目录为基准）；`runtime:` 前缀表示当前 .NET 运行时目录，例如 `runtime:System.Private.CoreLib.dll`
   - `types` - 要生成文档的类型列表，至少一项
     - `"NS1.NS2.ClassName"` - 完整类型名
     - `"NS1.NS2.ClassName+NestedClass"` - 嵌套类型
@@ -126,6 +126,19 @@ output/
 │   └── Example/
 │       ├── Core.lua
 │       └── Second.lua
+├── System.Collections/
+│   └── System/
+│       └── Collections/
+│           └── Generic.lua
+├── System.Private.CoreLib/
+│   ├── System.lua
+│   └── System/
+│       ├── Collections/
+│       │   └── Generic.lua
+│       └── Threading/
+│           └── Tasks.lua
+├── System.Private.Uri/
+│   └── System.lua
 └── global.lua
 ```
 
@@ -137,7 +150,7 @@ output/
 
 ### 4. 试用内置示例
 
-仓库提供两个示例类库（`Example/` 与 `Example.Second/`）以及可直接使用的 `config.jsonc`：
+仓库提供两个示例类库（`Example/` 与 `Example.Second/`）、常见 BCL 类型（通过 `runtime:` 路径加载的 `System.Private.CoreLib`、`System.Collections`、`System.Private.Uri`）以及可直接使用的 `config.jsonc`：
 
 ```bash
 # 1) 构建两个示例类库
@@ -148,7 +161,7 @@ dotnet build Example.Second/Example.Second.csproj
 dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 ```
 
-生成结果分别位于 `output/Example/` 与 `output/Example.Second/`，并合并写出 `output/global.lua`，完整目录树见上面的输出结构。用支持 LuaLS 的编辑器打开 `Example/demo.lua` 即可查看补全与悬停提示；仓库根的 `.luarc.json` 关闭了 gitignore 过滤，使被忽略的 `output/` 目录仍能被索引。
+生成结果分别位于 `output/Example/`、`output/Example.Second/` 与 BCL 程序集目录，并合并写出 `output/global.lua`，完整目录树见上面的输出结构。用支持 LuaLS 的编辑器打开 `Example/demo.lua` 即可查看补全与悬停提示；仓库根的 `.luarc.json` 关闭了 gitignore 过滤，使被忽略的 `output/` 目录仍能被索引。
 
 示例按场景分组，每类场景都有多个示例：
 
