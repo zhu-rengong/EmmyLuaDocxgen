@@ -27,6 +27,9 @@
     <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\Example\Example.csproj" Targets="Build;GetTargetPath" Properties="Configuration=$(Configuration)">
       <Output TaskParameter="TargetOutputs" ItemName="ExampleFixtureTargetPath" />
     </MSBuild>
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\Example.Second\Example.Second.csproj" Targets="Build;GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="ExampleFixtureTargetPath" />
+    </MSBuild>
     <Copy SourceFiles="@(ExampleFixtureTargetPath)" DestinationFolder="$(OutDir)fixtures" SkipUnchangedFiles="true" />
   </Target>
 

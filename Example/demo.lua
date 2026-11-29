@@ -1,6 +1,6 @@
 --- 使用 EmmyLuaDocxgen 生成注解的示例脚本。
 --- 生成步骤（均在仓库根目录执行）：
----   1. dotnet build Example/Example.csproj
+---   1. dotnet build
 ---   2. dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 --- 生成结果位于 output/，配合仓库根的 .luarc.json 由 LuaLS 自动索引。
 ---
@@ -8,9 +8,18 @@
 ---   * 构造器是静态成员 __new
 ---   * 成员一律用 `.` 调用，与 LuaCs 自身 Lua 代码一致（MoonSharp 也接受 `:`）
 ---   * 属性、索引器是字段形态，委托是函数类型
+---
+--- 示例工程分两个程序集：Example 与 Example.Second，输出分别落在 output/Example 与 output/Example.Second。
 
 local Core = CS.Example.Core
 local Battle = CS.Example.Battle
+local Types = CS.Example.Types
+local Enums = CS.Example.Enums
+local Delegates = CS.Example.Delegates
+local Members = CS.Example.Members
+local Mapping = CS.Example.Mapping
+local Deep = CS.Example.Namespaces.Deep.Inner
+local Second = CS.Example.Second
 
 -- 构造器：__new 为主签名，重载由 ---@overload 提示
 local hero = Battle.BattleEntity.__new(1, "Hero")
@@ -20,7 +29,7 @@ local field = Battle.BattleField.__new("Arena", hero, slime)
 -- 枚举：---@enum Example.Battle.DamageType
 local element = Battle.DamageType.Fire
 
--- 属性与 Nullable：---@field Armor integer|nil、---@field AttackElement Example.Battle.DamageType|nil
+-- 属性与 Nullable：---@field Armor integer | nil、---@field AttackElement Example.Battle.DamageType | nil
 hero.Armor = 12
 hero.AttackElement = element
 if hero.Armor ~= nil and hero.AttackElement ~= nil then
@@ -52,7 +61,7 @@ hero.OnHit = function(sender, damageType, amount)
 end
 hero.RaiseHit(element, damage)
 
--- 异步方法：---@async，返回 Task<int> 映射为 userdata
+-- 异步方法：---@async，Task<T> 映射为 userdata
 local pending = hero.LoadAsync("data/hero.json")
 print(pending)
 
@@ -99,3 +108,116 @@ local function eliteFilter(entity, minLevel)
 end
 hero.Matches(eliteFilter)
 field.Find(eliteFilter)
+
+-- 类型形态：sealed 类有 __new，抽象类与只有非公开构造器的类型没有 __new
+local enemy = Types.SealedEnemy.__new("slime")
+print(enemy.Bounty)
+local boxed = Types.IntBox.__new(3) -- 泛型基类 Box<int> 映射为 userdata 并收集继承成员
+print(boxed.Value + boxed.Doubled)
+local fallback = Types.NoPublicCtor.Create()
+print(fallback.Tag)
+Types.UnitRegistry.Register()
+print(Types.UnitRegistry.DefaultName)
+local duplex = Types.DuplexStream.__new()
+duplex.Write("payload")
+print(duplex.IsOpen, duplex.Read())
+
+-- 枚举：负值、重复值别名、byte 标志位、long 底层、空枚举与嵌套枚举
+print(Enums.Priority.Low, Enums.Priority.Critical)
+print(Enums.AliasCode.None, Enums.AliasCode.Default)
+print(Enums.SignalFlags.Ready)
+print(Enums.BigId.Max)
+print(Enums.EmptyKind)
+print(Enums.KindContainer.NestedKind.Alpha)
+
+-- 委托：别名与成员都是函数类型，可选参数与可变参数体现在签名里
+local holder = Delegates.DelegateHolder.__new()
+holder.OnNotify = function(message)
+    print(message)
+end
+holder.Batch = function(...)
+    print(select("#", ...))
+end
+holder.Factory = function()
+    return 42
+end
+holder.OnNotify("ready")
+holder.Batch(1, 2, 3)
+print(holder.Factory())
+
+-- 属性与字段：const、static readonly、init 与各可见性
+local props = Members.PropertySamples.__new("sample")
+props.Name = "renamed"
+props.Increment()
+print(props.Label, props.Weight, props.Doubled)
+local fields = Members.FieldSamples.__new()
+fields.Kind = Members.FieldKind.Fire
+fields.Fill()
+print(fields.Used, Members.FieldSamples.MaxSlots, Members.FieldSamples.Empty)
+
+-- 索引器：integer、string 与 enum 键
+local indexers = Members.IndexerSamples.__new()
+indexers[1] = "first"
+indexers[Enums.Priority.High] = "high"
+print(indexers[1], indexers["first"], indexers[Enums.Priority.High])
+
+-- 运算符：类与结构体各自声明
+local left = Members.OperatorSamples.__new(1)
+local right = Members.OperatorSamples.__new(2)
+print((left + right).Value, (-left).Value)
+local meters = Members.Meter.__new(1.5) + Members.Meter.__new(2.5)
+print(meters.Value)
+
+-- 构造器重载：__new 与 ---@overload
+local empty = Members.ConstructorSamples.__new()
+local single = Members.ConstructorSamples.__new(1)
+local multi = Members.ConstructorSamples.__new(1, "Arena", "pvp", "ranked")
+print(empty.Id, single.Name, #multi.Tags)
+
+-- 异步：Task、Task<T>、ValueTask 与 ValueTask<T>
+local async = Members.AsyncSamples.__new()
+print(async.LoadAsync(1))
+print(async.ReadAsync("key"))
+async.FireAndForget()
+
+-- 映射：数组、可空、集合与外部类型
+local arrays = Mapping.ArraySamples.__new()
+arrays.Values[1] = 1
+arrays.Grid[1][1] = 2
+print(arrays.OptionalValues[1])
+
+local nullables = Mapping.NullableSamples.__new()
+nullables.Count = 3
+nullables.Priority = Enums.Priority.High
+print(nullables.Timestamp)
+
+local collections = Mapping.CollectionSamples.__new()
+local names = collections.Names --[[@as { [integer]: string }]]
+names[1] = "Brave"
+print(collections.Scores --[[@as { [string]: integer }]])
+print(collections.Pair)
+
+local externals = Mapping.ExternalTypeSamples.__new()
+print(externals.CreatedAt, externals.ApiVersion)
+
+-- 深层命名空间：Example.Namespaces.Deep.Inner
+local deep = Deep.DeepType.__new()
+deep.Handler = function(kind)
+    print(kind)
+end
+print(deep.Path)
+
+-- 根命名空间类型输出到 output/Example/-.lua，类型表直接挂在 CS 下
+local global = CS.GlobalEntity.__new()
+global.Kind = CS.GlobalKind.Custom
+global.OnChanged = function(message)
+    print(message)
+end
+global.Raise()
+
+-- 第二个程序集：Example.Second，以及跨程序集同名命名空间 Example.Core
+local toolbox = Second.Toolbox.__new("kit", Second.ToolKind.Drill)
+toolbox.Select(Second.ToolKind.Hand)
+print(toolbox.Name, toolbox.Current)
+local marker = Core.SharedMarker.__new("shared")
+print(marker.Label, marker.Weight)

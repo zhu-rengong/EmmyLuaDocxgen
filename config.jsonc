@@ -4,16 +4,29 @@
   // 因此请在仓库根目录执行生成器。
   "assemblies": [
     {
-      // 示例工程构建产物，请先执行：dotnet build Example/Example.csproj
+      // 第一个示例工程构建产物，请先执行：dotnet build Example/Example.csproj
       // 若使用 Release 配置构建，请将路径改为 Example/bin/Release/net8.0/Example.dll
       "path": "Example/bin/Debug/net8.0/Example.dll",
 
       // 类型过滤：支持 "*"、"Namespace.*" 通配符、完整类型名，以及用 "+" 表示的嵌套类型。
-      // 通配符会匹配所有符合条件的类型，新增示例类型时无需再改配置。
+      // 通配符会匹配所有符合条件的类型，新增示例类型时无需再改配置；
+      // 根命名空间类型不在通配符范围内，必须写出完整类型名。
       "types": [
         "Example.*",
+        "GlobalEntity",
+        "GlobalHandler",
+        "GlobalKind",
         // "Example.Core.IEntity",          // 完整类型名示例
         // "Example.Core.Entity+Metadata",  // 嵌套类型示例
+      ],
+    },
+    {
+      // 第二个示例工程：覆盖多程序集写出与跨程序集同名命名空间。
+      // 若使用 Release 配置构建，请将路径改为 Example.Second/bin/Release/net8.0/Example.Second.dll
+      "path": "Example.Second/bin/Debug/net8.0/Example.Second.dll",
+      "types": [
+        "Example.Second.*",
+        "Example.Core.SharedMarker",
       ],
     },
   ],

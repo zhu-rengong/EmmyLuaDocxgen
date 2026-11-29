@@ -23,7 +23,12 @@ public sealed class SnapshotTests
                     new AssemblyOptions
                     {
                         Path = TestPaths.ExampleAssembly,
-                        Types = ["Example.*"]
+                        Types = ["Example.*", "GlobalEntity", "GlobalHandler", "GlobalKind"]
+                    },
+                    new AssemblyOptions
+                    {
+                        Path = TestPaths.SecondExampleAssembly,
+                        Types = ["Example.Second.*", "Example.Core.SharedMarker"]
                     }
                 ],
                 OutputDir = outputDirectory

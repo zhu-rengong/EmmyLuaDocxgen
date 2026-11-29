@@ -16,7 +16,10 @@ public sealed class AssemblyLoaderTests
         var success = Assert.IsType<AssemblyLoadResult.Success>(result);
         using (success)
         {
-            Assert.Equal(10, success.Types.Count);
+            Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity");
+            Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity+Metadata");
+            Assert.Contains(success.Types, type => type.FullName == "GlobalEntity");
+            Assert.DoesNotContain(success.Types, type => type.IsGenericType);
             Assert.Equal("Example", success.AssemblyName);
         }
     }

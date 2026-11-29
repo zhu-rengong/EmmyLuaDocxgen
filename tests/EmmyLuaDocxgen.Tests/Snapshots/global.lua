@@ -3,6 +3,17 @@
 CS = {
     Example = {
         Battle = {},
-        Core = {}
+        Core = {},
+        Delegates = {},
+        Enums = {},
+        Mapping = {},
+        Members = {},
+        Namespaces = {
+            Deep = {
+                Inner = {}
+            }
+        },
+        Second = {},
+        Types = {}
     }
 }

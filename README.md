@@ -39,7 +39,7 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 
 - `TValue this[TKey idx]`: `{ [TKey]: TValue }`
 - `IEnumerable<T>`, `IEnumerator<T>`: `fun(): T`
-- `Nullable<T>`: `T|nil`
+- `Nullable<T>`: `T | nil`
 - Delegate types: `fun(...)`
 - Unrecognized `userdata`: mapped as composite types to provide more precise code hints
 
@@ -106,31 +106,56 @@ One file per namespace, placed under the assembly name; the root `global.lua` de
 ```
 output/
 ├── Example/
+│   ├── -.lua
 │   └── Example/
 │       ├── Battle.lua
-│       └── Core.lua
+│       ├── Core.lua
+│       ├── Delegates.lua
+│       ├── Enums.lua
+│       ├── Mapping.lua
+│       ├── Members.lua
+│       ├── Types.lua
+│       └── Namespaces/
+│           └── Deep/
+│               └── Inner.lua
+├── Example.Second/
+│   └── Example/
+│       ├── Core.lua
+│       └── Second.lua
 └── global.lua
 ```
 
 - Every file starts with `---@meta`, followed by the source assembly and namespace
 - Types live under the `CS.` prefix, e.g. `CS.Example.Core.Vector2Int`
 - Types without a namespace are written to `output/<assembly>/-.lua`
+- Namespaces shared by several assemblies are written under each assembly directory and merged once in `global.lua`
 
 ### 4. Try the bundled example
 
-The repository ships with a sample library under `Example/` and a ready-to-use `config.jsonc`:
+The repository ships with two sample assemblies (`Example/` and `Example.Second/`) and a ready-to-use `config.jsonc`:
 
 ```bash
-# 1) Build the sample library
+# 1) Build both sample assemblies
 dotnet build Example/Example.csproj
+dotnet build Example.Second/Example.Second.csproj
 
 # 2) Generate the annotations (run from the repository root)
 dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 ```
 
-The generated files are written to `output/Example/Example/Core.lua`, `output/Example/Example/Battle.lua` and `output/global.lua`. Open `Example/demo.lua` in an editor with LuaLS to see completions and hover hints; the root `.luarc.json` disables gitignore filtering so the ignored `output/` directory is still indexed.
+The generated files are written under `output/Example/` and `output/Example.Second/` together with the merged `output/global.lua`; the full tree is listed in the output layout above. Open `Example/demo.lua` in an editor with LuaLS to see completions and hover hints; the root `.luarc.json` disables gitignore filtering so the ignored `output/` directory is still indexed.
 
-The sample covers enums, classes/interfaces/inheritance, nested types, static classes, structs, fields, properties, indexers, overloads, generic methods, optional and variadic parameters, constructors, operators, delegates, nullable types, arrays, generic collections, access modifiers, `[Obsolete]` members, async methods and Lua keyword escaping.
+The sample covers, with several examples per scenario:
+
+- Type shapes: sealed, abstract, static, struct, interface inheritance, external base types, closed generic base types and types without a public constructor
+- Enums: explicit and negative values, duplicate value aliases, `byte` flags, `long` backing type, empty enums and nested enums
+- Delegates: void, value returning, optional parameters, variadic parameters, generic delegates used as member types and nested delegate declarations
+- Members: auto/get-only/private-setter/static/init/computed/virtual/override/abstract properties; const, static readonly and enum/delegate typed fields; integer, string and enum keyed indexers; class and struct operators; constructor overloads; visibility annotations; explicit interface implementations
+- Methods: overloads, `ref`/`in` parameters, multiple `out` parameters, generic methods with class, reference type and struct constraints, `async` `Task`/`Task<T>`/`ValueTask`/`ValueTask<T>`/`void`, optional and variadic parameters and Lua keyword escaping
+- Type mapping: every primitive type, jagged and nullable arrays, delegate arrays, `List<T>`/`Dictionary<TKey, TValue>`/`HashSet<T>`/`Queue<T>`/`Stack<T>`/`IReadOnlyList<T>`/`IEnumerable<T>`/`IEnumerator<T>`, key-value pairs, tuples, external CLR types and composite `userdata` unions
+- Namespaces and assemblies: three level deep namespaces, root namespace types written to `-.lua`, two assemblies and a namespace shared by both
+
+The following declarations are intentionally kept in the sample to document what the generator ignores: generic types, generic methods with interface or no constraints, multidimensional indexers, non-public constructors, operators whose first operand is not the declaring type, and interfaces or base types declared in other assemblies.
 
 ### 5. Generated example
 
@@ -142,6 +167,7 @@ The sample covers enums, classes/interfaces/inheritance, nested types, static cl
 ├── src/EmmyLuaDocxgen/          Generator (CLI, configuration, assembly loading, annotation model, output)
 ├── tests/EmmyLuaDocxgen.Tests/  Unit tests and end-to-end snapshots
 ├── Example/                     Sample library and demo.lua
+├── Example.Second/              Second sample assembly for multi-assembly output
 └── config.jsonc                 Sample configuration
 ```
 

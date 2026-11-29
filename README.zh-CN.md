@@ -39,7 +39,7 @@
 
 - `TValue this[TKey idx]`：`{ [TKey]: TValue }`
 - `IEnumerable<T>`、`IEnumerator<T>`：`fun(): T`
-- `Nullable<T>`：`T|nil`
+- `Nullable<T>`：`T | nil`
 - 委托类型：`fun(...)`
 - 无法识别的 `userdata`：映射为复合类型，提供更精确的代码提示
 
@@ -106,31 +106,56 @@ dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- --config config
 ```
 output/
 ├── Example/
+│   ├── -.lua
 │   └── Example/
 │       ├── Battle.lua
-│       └── Core.lua
+│       ├── Core.lua
+│       ├── Delegates.lua
+│       ├── Enums.lua
+│       ├── Mapping.lua
+│       ├── Members.lua
+│       ├── Types.lua
+│       └── Namespaces/
+│           └── Deep/
+│               └── Inner.lua
+├── Example.Second/
+│   └── Example/
+│       ├── Core.lua
+│       └── Second.lua
 └── global.lua
 ```
 
 - 每个文件以 `---@meta` 开头，后跟来源程序集与命名空间注释
 - 类型统一挂在 `CS.` 前缀的命名空间下，例如 `CS.Example.Core.Vector2Int`
 - 无命名空间的类型输出为 `output/<程序集名>/-.lua`
+- 多个程序集共用的命名空间按程序集分别写出，并在 `global.lua` 中合并为一条
 
 ### 4. 试用内置示例
 
-仓库在 `Example/` 下提供了示例类库与可直接使用的 `config.jsonc`：
+仓库提供两个示例类库（`Example/` 与 `Example.Second/`）以及可直接使用的 `config.jsonc`：
 
 ```bash
-# 1) 构建示例类库
+# 1) 构建两个示例类库
 dotnet build Example/Example.csproj
+dotnet build Example.Second/Example.Second.csproj
 
 # 2) 生成注解（在仓库根目录执行）
 dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 ```
 
-生成结果位于 `output/Example/Example/Core.lua`、`output/Example/Example/Battle.lua` 与 `output/global.lua`。用支持 LuaLS 的编辑器打开 `Example/demo.lua` 即可查看补全与悬停提示；仓库根的 `.luarc.json` 关闭了 gitignore 过滤，使被忽略的 `output/` 目录仍能被索引。
+生成结果分别位于 `output/Example/` 与 `output/Example.Second/`，并合并写出 `output/global.lua`，完整目录树见上面的输出结构。用支持 LuaLS 的编辑器打开 `Example/demo.lua` 即可查看补全与悬停提示；仓库根的 `.luarc.json` 关闭了 gitignore 过滤，使被忽略的 `output/` 目录仍能被索引。
 
-示例覆盖枚举、类/接口/继承、嵌套类型、静态类、结构体、字段、属性、索引器、重载、泛型方法、可选与可变参数、构造器、运算符、委托、Nullable、数组、泛型集合、访问修饰符、`[Obsolete]` 成员、异步方法与 Lua 关键字转义。
+示例按场景分组，每类场景都有多个示例：
+
+- 类型形态：sealed、abstract、static、结构体、接口继承、外部基类、闭合泛型基类与无公共构造器的类型
+- 枚举：显式值与负值、重复值别名、`byte` 标志位、`long` 底层、空枚举与嵌套枚举
+- 委托：无返回值、有返回值、可选参数、可变参数、作为成员类型的泛型委托与嵌套委托声明
+- 成员：自动/只读/私有 setter/静态/init/计算/虚/重写/抽象属性；const、static readonly 与枚举/委托类型字段；integer/string/枚举键索引器；类与结构体运算符；构造器重载；可见性注解；显式接口实现
+- 方法：重载、`ref`/`in` 参数、多个 `out` 参数、class/引用类型/struct 约束的泛型方法、`async` 的 `Task`/`Task<T>`/`ValueTask`/`ValueTask<T>`/`void`、可选与可变参数、Lua 关键字转义
+- 类型映射：全部基础类型、嵌套数组与可空数组、委托数组、`List<T>`/`Dictionary<TKey, TValue>`/`HashSet<T>`/`Queue<T>`/`Stack<T>`/`IReadOnlyList<T>`/`IEnumerable<T>`/`IEnumerator<T>`、键值对、元组、外部 CLR 类型与复合 `userdata` 联合
+- 命名空间与程序集：三层深层命名空间、输出到 `-.lua` 的根命名空间类型、两个程序集与两端共用的命名空间
+
+示例中还刻意保留了以下声明，用于说明生成器会忽略哪些形态：泛型类型、接口约束与无约束的泛型方法、多维索引器、非公开构造器、首个操作数不是声明类型的运算符，以及其他程序集中声明的接口与基类型。
 
 ### 5. 生成示例
 
@@ -142,6 +167,7 @@ dotnet run --project src/EmmyLuaDocxgen/EmmyLuaDocxgen.csproj -- config.jsonc
 ├── src/EmmyLuaDocxgen/          生成器主体（CLI、配置、程序集加载、注解模型、输出）
 ├── tests/EmmyLuaDocxgen.Tests/  单元测试与端到端快照
 ├── Example/                     示例类库与 demo.lua
+├── Example.Second/              第二示例程序集（多程序集输出）
 └── config.jsonc                 示例配置
 ```
 
