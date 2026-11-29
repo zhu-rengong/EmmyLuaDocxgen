@@ -62,6 +62,7 @@ internal sealed class LuaFileWriter
             }
         };
 
+        DeduplicateSharedClassFields(luaFile.Namespace);
         LuaDocValidator.Validate(luaFile);
         LogDuplicateTypeNames(luaFile);
 
@@ -103,6 +104,26 @@ internal sealed class LuaFileWriter
         _logger.LogInformation("Generating: {OutputPath}", outputPath);
         await File.WriteAllTextAsync(outputPath, _sourcePrinter.PrintGlobal(luaGlobal), cancellationToken);
         _generatedFiles.Add(outputPath);
+    }
+
+    internal static void DeduplicateSharedClassFields(LuaNamespace luaNamespace)
+    {
+        foreach (var group in luaNamespace.LuaTypes
+                     .OfType<LuaClass>()
+                     .GroupBy(luaClass => luaClass.Name, StringComparer.Ordinal))
+        {
+            if (group.Count() < 2)
+            {
+                continue;
+            }
+
+            HashSet<string> fieldNames = new(StringComparer.Ordinal);
+
+            foreach (var luaClass in group)
+            {
+                luaClass.Fields.RemoveAll(field => !fieldNames.Add(field.Name));
+            }
+        }
     }
 
     private void LogDuplicateTypeNames(LuaFile luaFile)

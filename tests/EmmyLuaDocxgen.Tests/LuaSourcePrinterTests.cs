@@ -2,6 +2,7 @@ using EmmyLuaDocxgen.Generation;
 using EmmyLuaDocxgen.Lua;
 using EmmyLuaDocxgen.Lua.Doc;
 using EmmyLuaDocxgen.Lua.Printing;
+using EmmyLuaDocxgen.Output;
 
 namespace EmmyLuaDocxgen.Tests;
 
@@ -460,6 +461,40 @@ public sealed class LuaSourcePrinterTests
         var luaClass = Assert.IsType<LuaClass>(generator.GenerateFromReflection(typeof(CollidingBase<>)));
 
         Assert.Empty(luaClass.BaseTypes);
+    }
+
+    [Fact]
+    public void DeduplicatesFieldsSharedBySameNamedClasses()
+    {
+        var plain = new LuaClass
+        {
+            Name = "Example.Types.Arity",
+            Fields =
+            [
+                new LuaFieldTag("Shared", new LuaNameType("string"), LuaAccessModifier.Public),
+                new LuaFieldTag("PlainOnly", new LuaNameType("integer"), LuaAccessModifier.Public)
+            ]
+        };
+        var generic = new LuaClass
+        {
+            Name = "Example.Types.Arity",
+            GenericParameters = ["T"],
+            Fields =
+            [
+                new LuaFieldTag("Shared", new LuaNameType("string"), LuaAccessModifier.Public),
+                new LuaFieldTag("GenericOnly", new LuaNameType("T"), LuaAccessModifier.Public)
+            ]
+        };
+        var luaNamespace = new LuaNamespace
+        {
+            Name = "Example.Types",
+            LuaTypes = [plain, generic]
+        };
+
+        LuaFileWriter.DeduplicateSharedClassFields(luaNamespace);
+
+        Assert.Equal(["Shared", "PlainOnly"], plain.Fields.Select(field => field.Name));
+        Assert.Equal(["GenericOnly"], generic.Fields.Select(field => field.Name));
     }
 
     [Fact]

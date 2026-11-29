@@ -204,7 +204,7 @@ dotnet test
 - 泛型方法把类型实参作为前置参数，命名为 `generic0`、`generic1`…，与 MoonSharp 的 `GenericMethodMemberDescriptor` 一致
 - 泛型类的构造器与静态成员同样使用前置 `generic0`、`generic1`… 参数，顺序为“类泛型参数在前、方法泛型参数在后”；实例成员的类泛型由接收者实例化类型回代
 - 类级泛型约束无法用 LuaLS 的 `@class` 语法表达，因此不会输出；方法、构造器与静态成员的 `@generic` 约束优先取基类，其次接口，`struct` 输出为 `System.ValueType`，`class` 输出为 `userdata`
-- 未生成文档的外部类型全部在 `global.lua` 中输出空 `---@class` 占位，覆盖外部泛型、非泛型、基类与泛型约束；占位按名称和泛型参数个数区分（如 `Task` 与 `Task<T>` 并存），名字可解析但外部成员未知，可能新增 `undefined-field`；同名不同 arity 的类型在文档名上会去掉 arity，LuaLS 会合并到同一全局名，生成时会记录警告；若同名泛型类型与非泛型类型存在继承关系，会省略该同名基类型以避免 LuaLS 循环继承告警
+- 未生成文档的外部类型全部在 `global.lua` 中输出空 `---@class` 占位，覆盖外部泛型、非泛型、基类与泛型约束；占位按名称和泛型参数个数区分（如 `Task` 与 `Task<T>` 并存），名字可解析但外部成员未知，可能新增 `undefined-field`；同名不同 arity 的类型在文档名上会去掉 arity，LuaLS 会合并到同一全局名，生成时会记录警告；若同名泛型类型与非泛型类型存在继承关系，会省略该同名基类型以避免 LuaLS 循环继承告警；同名字段在合并后的类中只保留一次，避免 LuaLS 重复字段告警
 - 只采集公共实例构造器，抽象类与无公共构造器的类型不生成 `__new`
 - Lua 关键字会自动转义（如 `and` 转为 `__and__`）
 - `object` 与无法命名的成员类型会降级为 `userdata`
