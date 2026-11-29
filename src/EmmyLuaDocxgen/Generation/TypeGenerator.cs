@@ -107,17 +107,21 @@ internal sealed class TypeGenerator
     private List<LuaTypeExpr> CollectBaseTypes(Type clrType)
     {
         var baseTypes = new List<LuaTypeExpr>(4);
+        string typeName = _typeMapper.GetQualifiedTypeName(clrType);
 
         Type? baseType = clrType.BaseType;
 
-        if (baseType != null && !IsOmittedBaseType(baseType))
+        if (baseType != null
+            && !IsOmittedBaseType(baseType)
+            && _typeMapper.GetQualifiedTypeName(baseType) != typeName)
         {
             baseTypes.Add(_typeMapper.MapRequired(baseType));
         }
 
         foreach (Type interfaceType in clrType.GetInterfaces())
         {
-            if (interfaceType.Assembly != clrType.Assembly)
+            if (interfaceType.Assembly != clrType.Assembly
+                || _typeMapper.GetQualifiedTypeName(interfaceType) == typeName)
             {
                 continue;
             }

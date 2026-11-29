@@ -1,3 +1,4 @@
+using EmmyLuaDocxgen.Generation;
 using EmmyLuaDocxgen.Lua;
 using EmmyLuaDocxgen.Lua.Doc;
 using EmmyLuaDocxgen.Lua.Printing;
@@ -453,6 +454,15 @@ public sealed class LuaSourcePrinterTests
     }
 
     [Fact]
+    public void OmitsBaseTypeWhenLuaNameCollidesWithGenericArity()
+    {
+        var generator = new TypeGenerator(new TypeMapper());
+        var luaClass = Assert.IsType<LuaClass>(generator.GenerateFromReflection(typeof(CollidingBase<>)));
+
+        Assert.Empty(luaClass.BaseTypes);
+    }
+
+    [Fact]
     public void UsesLfEndingsAndSingleTrailingNewline()
     {
         var output = Print(new LuaClass { Name = "Example.Core.Entity" });
@@ -469,4 +479,12 @@ public sealed class LuaSourcePrinterTests
         AssemblyName = "Example",
         Namespace = new LuaNamespace { Name = "Example.Core", LuaTypes = [.. luaTypes] }
     });
+
+    private class CollidingBase
+    {
+    }
+
+    private sealed class CollidingBase<T> : CollidingBase
+    {
+    }
 }
