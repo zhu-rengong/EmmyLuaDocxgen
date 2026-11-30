@@ -1,20 +1,37 @@
 using System.Reflection;
-using EmmyLuaDocxgen.Documentation;
 using EmmyLuaDocxgen.Model;
 
 namespace EmmyLuaDocxgen.Interop;
 
-internal sealed class TypeContractBuilder(
-    TypeRefResolver resolver,
-    MemberCollector collector,
-    XmlDocumentation documentation)
+internal sealed class TypeContractBuilder(TypeRefResolver resolver, MemberCollector collector)
 {
+    private const string VoidTypeName = "System.Void";
+    private const string DelegateTypeName = "System.Delegate";
+    private const string NullableTypeName = "System.Nullable`1";
+
+    private static readonly Dictionary<string, string> PrimitiveBaseNames = new(StringComparer.Ordinal)
+    {
+        ["System.Boolean"] = "boolean",
+        ["System.SByte"] = "integer",
+        ["System.Int16"] = "integer",
+        ["System.Int32"] = "integer",
+        ["System.Int64"] = "integer",
+        ["System.Byte"] = "integer",
+        ["System.UInt16"] = "integer",
+        ["System.UInt32"] = "integer",
+        ["System.UInt64"] = "integer",
+        ["System.Single"] = "number",
+        ["System.Double"] = "number",
+        ["System.Decimal"] = "number",
+        ["System.Char"] = "string",
+        ["System.String"] = "string"
+    };
+
     public TypeModel Build(Type type)
     {
         string name = TypeIdentity.GetDocumentName(type);
         string namespaceName = TypeIdentity.GetNamespace(type);
         bool isDeprecated = RuntimeAttributes.HasAttribute(type, RuntimeAttributes.Obsolete);
-        string? summary = documentation.GetTypeSummary(type);
 
         if (type.IsEnum)
         {
@@ -24,21 +41,20 @@ internal sealed class TypeContractBuilder(
                 Namespace = namespaceName,
                 Kind = TypeModelKind.Enum,
                 EnumMembers = BuildEnumMembers(type),
-                Documentation = summary,
                 IsDeprecated = isDeprecated
             };
         }
 
-        if (TypeRefResolver.IsDelegate(type))
+        if (IsDelegate(type))
         {
             return new TypeModel
             {
                 Name = name,
                 Namespace = namespaceName,
                 Kind = TypeModelKind.DelegateAlias,
-                GenericParameters = [.. type.GetGenericArguments().Select(argument => argument.Name)],
+                GenericParameters = [.. type.GetGenericArguments()
+                    .Select(argument => new GenericParameterModel(argument.Name, null))],
                 AliasType = resolver.Resolve(type),
-                Documentation = summary,
                 IsDeprecated = isDeprecated
             };
         }
@@ -49,66 +65,42 @@ internal sealed class TypeContractBuilder(
             Namespace = namespaceName,
             Kind = TypeModelKind.Class,
             GenericParameters = type.IsGenericTypeDefinition
-                ? [.. type.GetGenericArguments().Select(argument => argument.Name)]
+                ? [.. type.GetGenericArguments().Select(argument => new GenericParameterModel(argument.Name, null))]
                 : [],
-            BaseType = ResolveBaseType(type),
-            Members = [.. collector.Collect(type).Select(member => WithDocumentation(type, member))],
-            Documentation = summary,
+            BaseTypes = CollectBaseTypes(type),
+            Members = collector.Collect(type),
             IsDeprecated = isDeprecated
         };
     }
 
-    private LuaTypeRef? ResolveBaseType(Type type)
+    private List<LuaTypeRef> CollectBaseTypes(Type type)
     {
-        string selfName = TypeIdentity.GetDocumentName(type);
-
-        if (type.IsInterface)
-        {
-            foreach (Type candidate in type.GetInterfaces())
-            {
-                LuaTypeRef resolved = resolver.Resolve(candidate);
-
-                if (resolved is not (NamedTypeRef or GenericTypeRef))
-                {
-                    continue;
-                }
-
-                string candidateName = resolved switch
-                {
-                    NamedTypeRef named => named.Name,
-                    GenericTypeRef generic => generic.Name,
-                    _ => string.Empty
-                };
-
-                if (candidateName == selfName)
-                {
-                    continue;
-                }
-
-                return resolved;
-            }
-
-            return null;
-        }
-
+        List<LuaTypeRef> baseTypes = [];
+        string typeName = TypeIdentity.GetDocumentName(type);
         Type? baseType = type.BaseType;
 
-        if (baseType is null
-            || baseType.FullName is "System.Object" or "System.ValueType" or "System.Enum"
-            || baseType.FullName == type.FullName)
+        if (baseType is not null && TypeIdentity.GetDocumentName(baseType) != typeName)
         {
-            return null;
+            baseTypes.Add(resolver.Resolve(baseType));
         }
 
-        LuaTypeRef resolvedBase = resolver.Resolve(baseType);
-        string baseName = resolvedBase switch
+        if (type.FullName is string fullName && PrimitiveBaseNames.TryGetValue(fullName, out string? primitiveName))
         {
-            NamedTypeRef named => named.Name,
-            GenericTypeRef generic => generic.Name,
-            _ => string.Empty
-        };
+            baseTypes.Add(new NamedTypeRef(primitiveName));
+        }
 
-        return resolvedBase is (NamedTypeRef or GenericTypeRef) && baseName != selfName ? resolvedBase : null;
+        foreach (Type interfaceType in type.GetInterfaces())
+        {
+            if (interfaceType.Assembly != type.Assembly
+                || TypeIdentity.GetDocumentName(interfaceType) == typeName)
+            {
+                continue;
+            }
+
+            baseTypes.Add(resolver.Resolve(interfaceType));
+        }
+
+        return baseTypes;
     }
 
     private static IReadOnlyList<EnumMemberModel> BuildEnumMembers(Type type)
@@ -149,44 +141,5 @@ internal sealed class TypeContractBuilder(
         _ => 0
     };
 
-    private MemberModel WithDocumentation(Type type, MemberModel member)
-    {
-        MemberInfo? memberInfo = FindMember(type, member);
-
-        if (memberInfo is null)
-        {
-            return member;
-        }
-
-        string? summary = documentation.GetMemberSummary(memberInfo);
-
-        if (summary is null)
-        {
-            return member;
-        }
-
-        return member switch
-        {
-            FieldModel field => field with { Documentation = summary },
-            MethodModel method => method with { Documentation = summary },
-            EventModel eventModel => eventModel with { Documentation = summary },
-            _ => member
-        };
-    }
-
-    private static MemberInfo? FindMember(Type type, MemberModel member)
-    {
-        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
-            | BindingFlags.Static | BindingFlags.DeclaredOnly;
-
-        return member switch
-        {
-            FieldModel field => (MemberInfo?)type.GetProperty(field.Name, flags) ?? type.GetField(field.Name, flags),
-            MethodModel { Name: "__new" } => type.GetConstructors(flags).FirstOrDefault(),
-            MethodModel method => type.GetMethods(flags).FirstOrDefault(candidate =>
-                candidate.Name == method.Name || candidate.Name.EndsWith("." + method.Name, StringComparison.Ordinal)),
-            EventModel eventModel => type.GetEvent(eventModel.Name, flags),
-            _ => null
-        };
-    }
+    private static bool IsDelegate(Type type) => TypeRefResolver.IsDelegate(type);
 }

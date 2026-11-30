@@ -31,8 +31,6 @@ internal sealed record NamedTypeRef(string Name) : LuaTypeRef;
 
 internal sealed record ArrayTypeRef(LuaTypeRef Element) : LuaTypeRef;
 
-internal sealed record MapTypeRef(LuaTypeRef Key, LuaTypeRef Value) : LuaTypeRef;
-
 internal sealed record UnionTypeRef(IReadOnlyList<LuaTypeRef> Members) : LuaTypeRef;
 
 internal sealed record GenericTypeRef(string Name, IReadOnlyList<LuaTypeRef> Arguments) : LuaTypeRef;
@@ -40,6 +38,8 @@ internal sealed record GenericTypeRef(string Name, IReadOnlyList<LuaTypeRef> Arg
 internal sealed record FunctionTypeRef(
     IReadOnlyList<ParameterModel> Parameters,
     IReadOnlyList<LuaTypeRef> Returns) : LuaTypeRef;
+
+internal sealed record GenericParameterModel(string Name, LuaTypeRef? Constraint);
 
 internal sealed record ParameterModel(
     string Name,
@@ -57,27 +57,19 @@ internal abstract record MemberModel(string Name);
 internal sealed record FieldModel(
     string Name,
     LuaTypeRef Type,
-    MemberAccess Access,
-    string? Documentation) : MemberModel(Name);
+    MemberAccess Access) : MemberModel(Name);
 
 internal sealed record MethodModel(
     string Name,
     bool IsStatic,
     MemberAccess Access,
-    IReadOnlyList<string> GenericParameters,
+    IReadOnlyList<GenericParameterModel> GenericParameters,
     IReadOnlyList<ParameterModel> Parameters,
     IReadOnlyList<ReturnModel> Returns,
     IReadOnlyList<FunctionTypeRef> Overloads,
     bool IsDeprecated,
     bool IsAsync,
-    string? Documentation,
-    string? UnavailableReason) : MemberModel(Name);
-
-internal sealed record EventModel(
-    string Name,
-    MemberAccess Access,
-    LuaTypeRef HandlerType,
-    string? Documentation) : MemberModel(Name);
+    bool IsNodiscard) : MemberModel(Name);
 
 internal sealed record IndexerModel(
     LuaTypeRef KeyType,
@@ -105,9 +97,9 @@ internal sealed record TypeModel
 
     public required TypeModelKind Kind { get; init; }
 
-    public IReadOnlyList<string> GenericParameters { get; init; } = [];
+    public IReadOnlyList<GenericParameterModel> GenericParameters { get; init; } = [];
 
-    public LuaTypeRef? BaseType { get; init; }
+    public IReadOnlyList<LuaTypeRef> BaseTypes { get; init; } = [];
 
     public IReadOnlyList<MemberModel> Members { get; init; } = [];
 
@@ -117,15 +109,13 @@ internal sealed record TypeModel
 
     public bool IsDeprecated { get; init; }
 
-    public string? Documentation { get; init; }
-
     public bool IsPlaceholder { get; init; }
 }
 
 internal sealed record LuaFileModel(
+    string AssemblyName,
     string Namespace,
-    IReadOnlyList<TypeModel> Types,
-    IReadOnlyList<string> Provenance);
+    IReadOnlyList<TypeModel> Types);
 
 internal sealed record LuaGlobalModel(
     IReadOnlyList<string> Namespaces,

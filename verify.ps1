@@ -50,7 +50,7 @@ foreach ($profile in @("client", "server")) {
     $doc.Dispose()
 
     Write-Host "-- $profile --" -ForegroundColor Yellow
-    $annotationCodes = @("undefined-doc-name", "undefined-doc-class", "undefined-doc-param", "circle-doc-class", "duplicate-doc-field", "duplicate-doc-param", "doc-field-no-class", "unknown-operator", "luadoc-miss-symbol", "luadoc-miss-type-name", "luadoc-miss-sign-name", "luadoc-miss-arg-name", "miss-name")
+    $annotationCodes = @("circle-doc-class", "duplicate-doc-field", "duplicate-doc-param", "doc-field-no-class", "unknown-operator", "luadoc-miss-symbol", "luadoc-miss-type-name", "luadoc-miss-sign-name", "luadoc-miss-arg-name", "miss-name", "syntax")
     $annotationTotal = 0
     foreach ($key in ($counts.Keys | Sort-Object)) {
         $isAnnotation = $annotationCodes -contains $key

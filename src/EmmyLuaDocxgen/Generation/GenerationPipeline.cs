@@ -1,6 +1,5 @@
 using EmmyLuaDocxgen.AssemblyLoading;
 using EmmyLuaDocxgen.Configuration;
-using EmmyLuaDocxgen.Documentation;
 using EmmyLuaDocxgen.Emit;
 using EmmyLuaDocxgen.Interop;
 using EmmyLuaDocxgen.Model;
@@ -21,19 +20,17 @@ internal sealed class GenerationPipeline(
 
         using AssemblySet assemblies = loader.Load(plan, baseDirectory);
 
-        Dictionary<string, AssemblySpec> specByPath = new(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, bool> includeNonPublicByPath = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (AssemblySpec spec in plan.Assemblies)
         {
-            string path = AssemblyLoader.ResolvePath(spec.Path, baseDirectory);
-            specByPath[path] = spec;
-            includeNonPublicByPath[path] = plan.IncludesNonPublic(spec);
+            includeNonPublicByPath[AssemblyLoader.ResolvePath(spec.Path, baseDirectory)] = plan.IncludesNonPublic(spec);
         }
 
-        Dictionary<string, TypeModel> byName = new(StringComparer.Ordinal);
-        Dictionary<string, string> owner = new(StringComparer.Ordinal);
-        Dictionary<string, List<string>> provenance = new(StringComparer.Ordinal);
+        List<LuaFileModel> files = [];
+        HashSet<string> namespaces = new(StringComparer.Ordinal);
+        HashSet<string> documentedNames = new(StringComparer.Ordinal);
+        int typeCount = 0;
         int memberCount = 0;
 
         foreach (LoadedAssembly assembly in assemblies.Assemblies)
@@ -41,9 +38,8 @@ internal sealed class GenerationPipeline(
             bool includeNonPublic = includeNonPublicByPath.GetValueOrDefault(assembly.Path, plan.IncludeNonPublic);
 
             TypeRefResolver resolver = new(cache, referenced);
-            XmlDocumentation documentation = XmlDocumentation.Load(assembly.Path, logger);
             MemberCollector collector = new(resolver, restrictions, includeNonPublic);
-            TypeContractBuilder builder = new(resolver, collector, documentation);
+            TypeContractBuilder builder = new(resolver, collector);
 
             logger.LogInformation(
                 "Building contracts for {AssemblyName} ({TypeCount} types, includeNonPublic={IncludeNonPublic})",
@@ -51,52 +47,29 @@ internal sealed class GenerationPipeline(
                 assembly.Types.Count,
                 includeNonPublic);
 
-            foreach (Type type in assembly.Types)
+            List<TypeModel> models = [.. assembly.Types.Select(builder.Build)];
+
+            foreach (TypeModel model in models)
             {
-                TypeModel contract = builder.Build(type);
+                documentedNames.Add(model.Name);
+                memberCount += model.Members.Count;
+            }
 
-                if (owner.TryGetValue(contract.Name, out string? existingOwner))
-                {
-                    if (existingOwner != assembly.Name)
-                    {
-                        logger.LogDebug(
-                            "Type {TypeName} already documented from {Owner}; skipping duplicate in {AssemblyName}",
-                            contract.Name,
-                            existingOwner,
-                            assembly.Name);
+            typeCount += models.Count;
+            DeduplicateSharedClassFields(models);
 
-                        continue;
-                    }
-                }
-                else
+            foreach (var group in models.GroupBy(model => model.Namespace, StringComparer.Ordinal))
+            {
+                if (group.Key.Length > 0)
                 {
-                    owner[contract.Name] = assembly.Name;
+                    namespaces.Add(group.Key);
                 }
 
-                byName[contract.Name] = contract;
-                memberCount += contract.Members.Count;
-
-                if (!provenance.TryGetValue(contract.Name, out List<string>? assemblyNames))
-                {
-                    assemblyNames = [];
-                    provenance[contract.Name] = assemblyNames;
-                }
-
-                if (!assemblyNames.Contains(assembly.Name, StringComparer.Ordinal))
-                {
-                    assemblyNames.Add(assembly.Name);
-                }
+                files.Add(new LuaFileModel(assembly.Name, group.Key, [.. group]));
             }
         }
 
-        IReadOnlyList<TypeModel> externalTypes =
-            referenced.Build(new HashSet<string>(byName.Keys, StringComparer.Ordinal));
-
-        List<LuaFileModel> files = BuildFiles(byName, provenance);
-
-        HashSet<string> namespaces = new(
-            files.Where(file => file.Namespace.Length > 0).Select(file => file.Namespace),
-            StringComparer.Ordinal);
+        IReadOnlyList<TypeModel> externalTypes = referenced.Build(documentedNames);
 
         ModelBuildResult result = new(
             files,
@@ -108,47 +81,47 @@ internal sealed class GenerationPipeline(
             "Profile {Profile}: {AssemblyCount} assemblies, {TypeCount} types, {MemberCount} members, {PlaceholderCount} placeholders, {FileCount} files",
             plan.ProfileName,
             assemblies.Assemblies.Count,
-            byName.Count,
+            typeCount,
             memberCount,
             externalTypes.Count,
             written.Count);
 
-        return new GenerationReport(written, byName.Count, memberCount, externalTypes.Count);
+        return new GenerationReport(written, typeCount, memberCount, externalTypes.Count);
     }
 
-    private static List<LuaFileModel> BuildFiles(
-        Dictionary<string, TypeModel> byName,
-        Dictionary<string, List<string>> provenance)
+    private static void DeduplicateSharedClassFields(List<TypeModel> models)
     {
-        List<LuaFileModel> files = [];
-
-        foreach (var group in byName.Values
-                     .GroupBy(type => type.Namespace, StringComparer.Ordinal)
-                     .OrderBy(group => group.Key, StringComparer.Ordinal))
+        foreach (var group in models
+                     .Where(model => model.Kind == TypeModelKind.Class)
+                     .GroupBy(model => model.Name, StringComparer.Ordinal))
         {
-            List<TypeModel> types = [.. group.OrderBy(type => type.Name, StringComparer.Ordinal)];
-            List<string> fileProvenance = [];
-
-            foreach (TypeModel type in types)
+            if (group.Count() < 2)
             {
-                if (!provenance.TryGetValue(type.Name, out List<string>? assemblyNames))
-                {
-                    continue;
-                }
-
-                foreach (string assemblyName in assemblyNames)
-                {
-                    if (!fileProvenance.Contains(assemblyName, StringComparer.Ordinal))
-                    {
-                        fileProvenance.Add(assemblyName);
-                    }
-                }
+                continue;
             }
 
-            files.Add(new LuaFileModel(group.Key, types, fileProvenance));
-        }
+            HashSet<string> seen = new(StringComparer.Ordinal);
 
-        return files;
+            foreach (TypeModel model in group)
+            {
+                List<MemberModel> kept = [];
+
+                foreach (MemberModel member in model.Members)
+                {
+                    if (member is FieldModel && !seen.Add(member.Name))
+                    {
+                        continue;
+                    }
+
+                    kept.Add(member);
+                }
+
+                if (kept.Count != model.Members.Count)
+                {
+                    models[models.IndexOf(model)] = model with { Members = kept };
+                }
+            }
+        }
     }
 }
 

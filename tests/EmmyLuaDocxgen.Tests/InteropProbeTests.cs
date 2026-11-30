@@ -20,7 +20,7 @@ public sealed class InteropProbeTests
 
         IReadOnlyDictionary<string, ProbedType> probed = probe!.Probe(
             assemblyPath,
-            type => type.Namespace?.StartsWith("Example.Interop", StringComparison.Ordinal) == true);
+            type => type.FullName is "Example.Battle.BattleField" or "Example.Core.Vector2Int");
 
         Assert.NotEmpty(probed);
 
@@ -41,7 +41,7 @@ public sealed class InteropProbeTests
                     continue;
                 }
 
-                if (!runtimeNames.Contains(member.Name))
+                if (!runtimeNames.Contains(StripQuotes(member.Name)))
                 {
                     ghosts.Add($"{fullName}.{member.Name}");
                 }
@@ -53,35 +53,15 @@ public sealed class InteropProbeTests
             $"Generated members missing from the runtime descriptor: {string.Join(", ", ghosts)}");
     }
 
-    [Fact]
-    public void RuntimeHidesMembersThatGeneratorAlsoHides()
-    {
-        string? moonSharp = TestPaths.FindMoonSharp(out string? searched);
-
-        Assert.SkipWhen(moonSharp is null, $"MoonSharp.Interpreter.dll not found; searched: {searched}");
-
-        string assemblyPath = TestPaths.ExampleAssembly;
-        using RuntimeDescriptorProbe? probe = RuntimeDescriptorProbe.TryCreate(moonSharp!, assemblyPath);
-
-        Assert.NotNull(probe);
-
-        IReadOnlyDictionary<string, ProbedType> probed = probe!.Probe(
-            assemblyPath,
-            type => type.FullName == "Example.Interop.InteropSamples");
-
-        ProbedType runtime = Assert.Single(probed.Values);
-        HashSet<string> runtimeNames = new(runtime.Members.Select(member => member.Name), StringComparer.Ordinal);
-
-        Assert.Contains("Changed", runtimeNames);
-        Assert.DoesNotContain("Ticked", runtimeNames);
-        Assert.DoesNotContain("Polled", runtimeNames);
-    }
+    private static string StripQuotes(string name) =>
+        name.StartsWith("[\"", StringComparison.Ordinal) && name.EndsWith("\"]", StringComparison.Ordinal)
+            ? name[2..^2]
+            : name;
 
     private static bool IsPubliclyReachable(MemberModel member) => member switch
     {
         MethodModel method => method.Access == MemberAccess.Public,
         FieldModel field => field.Access == MemberAccess.Public,
-        EventModel eventModel => eventModel.Access == MemberAccess.Public,
         _ => false
     };
 

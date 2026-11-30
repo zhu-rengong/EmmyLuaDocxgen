@@ -1,5 +1,4 @@
 using System.Collections;
-using MoonSharp.Interpreter;
 
 namespace EmmyLuaDocxgen.Tests;
 
@@ -29,31 +28,11 @@ public sealed class RefOutSamples
     {
     }
 
-    public int Injected(Script script, ScriptExecutionContext context, CallbackArguments arguments) => 0;
-
     public int Sum(params int[] values) => values.Length;
 
     public int Optional(int value, int scale = 2) => value * scale;
 
     public T Identity<T>(T value) => value;
-
-    public Span<int> SpanParameter(Span<int> values) => values;
-}
-
-public sealed class EventSamples
-{
-    public event EventHandler? ReferenceTyped;
-
-    public event Action<int>? ValueTyped;
-
-    public event Func<int>? Returning;
-
-    public void Touch()
-    {
-        ReferenceTyped?.Invoke(this, EventArgs.Empty);
-        ValueTyped?.Invoke(0);
-        Returning?.Invoke();
-    }
 }
 
 public sealed class IndexerSamples : IEnumerable
@@ -67,13 +46,9 @@ public sealed class IndexerSamples : IEnumerable
     public IEnumerator GetEnumerator() => Array.Empty<int>().GetEnumerator();
 }
 
-public sealed class OperatorSamples : IComparable<OperatorSamples>
+public sealed class OperatorSamples
 {
     public int Value { get; init; }
-
-    public string Secret => "value";
-
-    public int Count => Value;
 
     public static OperatorSamples operator +(OperatorSamples left, OperatorSamples right) =>
         new() { Value = left.Value + right.Value };
@@ -87,8 +62,11 @@ public sealed class OperatorSamples : IComparable<OperatorSamples>
         new() { Value = left.Value * scale };
 
     public static explicit operator int(OperatorSamples value) => value.Value;
+}
 
-    public int CompareTo(OperatorSamples? other) => Value.CompareTo(other?.Value ?? 0);
+public sealed class OddOperatorSamples
+{
+    public static OddOperatorSamples operator +(int delta, OddOperatorSamples right) => right;
 }
 
 public class VisibilitySamples

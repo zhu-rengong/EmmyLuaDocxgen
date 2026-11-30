@@ -7,22 +7,15 @@ internal static class SourceEmitter
 {
     private const string Indent = "    ";
 
-    public const string RootName = "CS";
-
-    public const string EventFacadeName = "CS.EventFacade";
-
     public static string EmitFile(LuaFileModel file)
     {
         StringBuilder builder = new();
 
-        builder.Append("---@meta\n\n");
-
-        foreach (string assembly in file.Provenance)
-        {
-            builder.Append("--- Auto-generated from ").Append(assembly).Append('\n');
-        }
-
-        builder.Append("--- Namespace: ").Append(file.Namespace.Length == 0 ? "<global>" : file.Namespace).Append('\n');
+        builder.Append("---@meta\n");
+        builder.Append("--- Auto-generated from ").Append(file.AssemblyName).Append('\n');
+        builder.Append("--- Namespace: ")
+            .Append(file.Namespace.Length == 0 ? "-" : file.Namespace)
+            .Append('\n');
 
         foreach (TypeModel type in file.Types)
         {
@@ -40,17 +33,10 @@ internal static class SourceEmitter
         builder.Append("---@meta\n\n");
         EmitNamespaceTree(builder, global.Namespaces);
 
-        builder.Append("\n---@class ").Append(EventFacadeName).Append("<THandler>\n");
-        builder.Append("---@field add fun(self: ").Append(EventFacadeName)
-            .Append("<THandler>, handler: THandler)\n");
-        builder.Append("---@field remove fun(self: ").Append(EventFacadeName)
-            .Append("<THandler>, handler: THandler)\n");
-        builder.Append(EventFacadeName).Append(" = {}\n");
-
         foreach (TypeModel external in global.ExternalTypes)
         {
             builder.Append('\n');
-            EmitType(builder, external);
+            EmitPlaceholder(builder, external);
         }
 
         return builder.ToString();
@@ -58,7 +44,7 @@ internal static class SourceEmitter
 
     private static void EmitNamespaceTree(StringBuilder builder, IReadOnlyList<string> namespaces)
     {
-        NamespaceNode root = new(RootName);
+        NamespaceNode root = new(TypeIdentity.ValueRoot);
 
         foreach (string namespaceName in namespaces)
         {
@@ -95,6 +81,13 @@ internal static class SourceEmitter
         builder.Append('}').Append(isLast ? string.Empty : ",").Append('\n');
     }
 
+    private static void EmitPlaceholder(StringBuilder builder, TypeModel type)
+    {
+        builder.Append("---@class ").Append(type.Name);
+        WriteGenericParameters(builder, type.GenericParameters);
+        builder.Append('\n');
+    }
+
     private static void EmitType(StringBuilder builder, TypeModel type)
     {
         switch (type.Kind)
@@ -113,18 +106,18 @@ internal static class SourceEmitter
 
     private static void EmitEnum(StringBuilder builder, TypeModel type)
     {
-        WriteDocumentation(builder, type.Documentation);
         WriteDeprecated(builder, type.IsDeprecated);
         builder.Append("---@enum ").Append(type.Name).Append('\n');
+        builder.Append(TypeIdentity.GetValuePath(type.Name));
 
         if (type.EnumMembers.Count == 0)
         {
-            builder.Append(type.Name).Append(" = {}\n");
+            builder.Append(" = {}\n");
 
             return;
         }
 
-        builder.Append(type.Name).Append(" = {\n");
+        builder.Append(" = {\n");
 
         foreach (EnumMemberModel member in type.EnumMembers)
         {
@@ -136,45 +129,30 @@ internal static class SourceEmitter
 
     private static void EmitDelegateAlias(StringBuilder builder, TypeModel type)
     {
-        WriteDocumentation(builder, type.Documentation);
         WriteDeprecated(builder, type.IsDeprecated);
         builder.Append("---@alias ").Append(type.Name);
-
-        if (type.GenericParameters.Count > 0)
-        {
-            builder.Append('<').Append(string.Join(", ", type.GenericParameters)).Append('>');
-        }
-
+        WriteGenericParameters(builder, type.GenericParameters);
         builder.Append(' ').Append(TypeRefEmitter.Print(type.AliasType!)).Append('\n');
     }
 
     private static void EmitClass(StringBuilder builder, TypeModel type)
     {
-        WriteDocumentation(builder, type.Documentation);
         WriteDeprecated(builder, type.IsDeprecated);
         builder.Append("---@class ").Append(type.Name);
+        WriteGenericParameters(builder, type.GenericParameters);
 
-        List<string> generics = [.. type.GenericParameters];
-
-        if (generics.Count > 0)
+        if (type.BaseTypes.Count > 0)
         {
-            builder.Append('<').Append(string.Join(", ", generics)).Append('>');
-        }
-
-        if (type.BaseType is not null)
-        {
-            builder.Append(": ").Append(TypeRefEmitter.Print(type.BaseType));
+            builder.Append(": ").Append(string.Join(", ", type.BaseTypes.Select(baseType => TypeRefEmitter.Print(baseType))));
         }
 
         builder.Append('\n');
 
         foreach (FieldModel field in type.Members.OfType<FieldModel>())
         {
-            WriteDocumentation(builder, field.Documentation);
             builder.Append("---@field ");
             WriteVisibility(builder, field.Access);
-            builder.Append(EscapeMemberName(field.Name)).Append(' ')
-                .Append(TypeRefEmitter.Print(field.Type)).Append('\n');
+            builder.Append(field.Name).Append(' ').Append(TypeRefEmitter.Print(field.Type)).Append('\n');
         }
 
         foreach (IndexerModel indexer in type.Members.OfType<IndexerModel>())
@@ -186,27 +164,23 @@ internal static class SourceEmitter
                 .Append('\n');
         }
 
-        foreach (EventModel eventModel in type.Members.OfType<EventModel>())
-        {
-            WriteDocumentation(builder, eventModel.Documentation);
-            builder.Append("---@field ");
-            WriteVisibility(builder, eventModel.Access);
-            builder.Append(EscapeMemberName(eventModel.Name)).Append(' ')
-                .Append(EventFacadeName).Append('<')
-                .Append(TypeRefEmitter.Print(eventModel.HandlerType))
-                .Append(">\n");
-        }
-
         foreach (OperatorModel operatorModel in type.Members.OfType<OperatorModel>())
         {
-            WriteOperator(builder, operatorModel);
+            builder.Append("---@operator ").Append(operatorModel.Operator);
+
+            if (operatorModel.InputType is not null)
+            {
+                builder.Append('(').Append(TypeRefEmitter.Print(operatorModel.InputType)).Append(')');
+            }
+
+            builder.Append(": ").Append(TypeRefEmitter.Print(operatorModel.ResultType)).Append('\n');
         }
 
         foreach (MethodModel constructor in type.Members.OfType<MethodModel>().Where(IsConstructor))
         {
-            builder.Append("---@overload ")
-                .Append(TypeRefEmitter.PrintSignature(constructor.Parameters, constructor.Returns))
-                .Append('\n');
+            builder.Append("---@overload ").Append(TypeRefEmitter.PrintFunction(new FunctionTypeRef(
+                constructor.Parameters,
+                [.. constructor.Returns.Select(returnModel => returnModel.Type)]))).Append('\n');
 
             foreach (FunctionTypeRef overload in constructor.Overloads)
             {
@@ -214,61 +188,54 @@ internal static class SourceEmitter
             }
         }
 
-        builder.Append(type.Name).Append(" = {}\n");
+        builder.Append(TypeIdentity.GetValuePath(type.Name)).Append(" = {}\n");
 
-        foreach (MethodModel method in type.Members.OfType<MethodModel>().Where(IsFunction))
+        foreach (MethodModel method in type.Members.OfType<MethodModel>().Where(method => !IsConstructor(method)))
         {
             builder.Append('\n');
             EmitFunction(builder, type.Name, method);
         }
+
+        foreach (MethodModel constructor in type.Members.OfType<MethodModel>().Where(IsConstructor))
+        {
+            builder.Append('\n');
+            EmitFunction(builder, type.Name, constructor);
+        }
     }
 
-    private static void EmitFunction(StringBuilder builder, string className, MethodModel method)
+    private static void EmitFunction(StringBuilder builder, string typeName, MethodModel method)
     {
-        WriteDocumentation(builder, method.Documentation);
-
-        if (method.UnavailableReason is not null)
-        {
-            builder.Append("--- ").Append(method.UnavailableReason).Append('\n');
-        }
-
         WriteVisibilityTag(builder, method.Access);
         WriteDeprecated(builder, method.IsDeprecated);
+
+        if (method.IsNodiscard)
+        {
+            builder.Append("---@nodiscard\n");
+        }
 
         if (method.IsAsync)
         {
             builder.Append("---@async\n");
         }
 
-        foreach (string generic in method.GenericParameters)
+        foreach (GenericParameterModel generic in method.GenericParameters)
         {
-            builder.Append("---@generic ").Append(generic).Append('\n');
-        }
+            builder.Append("---@generic ").Append(generic.Name);
 
-        WriteParameters(builder, method.Parameters);
-        WriteReturns(builder, method.Returns);
+            if (generic.Constraint is not null)
+            {
+                builder.Append(" : ").Append(TypeRefEmitter.Print(generic.Constraint));
+            }
+
+            builder.Append('\n');
+        }
 
         foreach (FunctionTypeRef overload in method.Overloads)
         {
             builder.Append("---@overload ").Append(TypeRefEmitter.PrintFunction(overload)).Append('\n');
         }
 
-        if (LuaKeywords.IsStatementKeyword(method.Name) || NeedsQuoting(method.Name))
-        {
-            builder.Append(className).Append('[').Append(Quote(method.Name)).Append("] = function(")
-                .Append(TypeRefEmitter.PrintArgumentList(method.Parameters)).Append(") end\n");
-
-            return;
-        }
-
-        builder.Append("function ").Append(className).Append('.')
-            .Append(method.Name)
-            .Append('(').Append(TypeRefEmitter.PrintArgumentList(method.Parameters)).Append(") end\n");
-    }
-
-    private static void WriteParameters(StringBuilder builder, IReadOnlyList<ParameterModel> parameters)
-    {
-        foreach (ParameterModel parameter in parameters)
+        foreach (ParameterModel parameter in method.Parameters)
         {
             if (parameter.IsVariadic)
             {
@@ -277,38 +244,40 @@ internal static class SourceEmitter
                 continue;
             }
 
-            builder.Append("---@param ")
-                .Append(LuaKeywords.EscapeIfKeyword(parameter.Name))
-                .Append(parameter.IsOptional ? "? " : " ")
-                .Append(TypeRefEmitter.Print(parameter.Type))
-                .Append('\n');
+            builder.Append("---@param ").Append(parameter.Name).Append(parameter.IsOptional ? "? " : " ")
+                .Append(TypeRefEmitter.Print(parameter.Type)).Append('\n');
         }
-    }
 
-    private static void WriteReturns(StringBuilder builder, IReadOnlyList<ReturnModel> returns)
-    {
-        foreach (ReturnModel returnModel in returns)
+        foreach (ReturnModel returnModel in method.Returns)
         {
-            builder.Append("---@return ").Append(TypeRefEmitter.Print(returnModel.Type)).Append('\n');
+            builder.Append("---@return ").Append(TypeRefEmitter.Print(returnModel.Type));
+
+            if (returnModel.Name is not null)
+            {
+                builder.Append(" # ").Append(returnModel.Name);
+            }
+
+            builder.Append('\n');
         }
+
+        builder.Append("function ").Append(TypeIdentity.GetValuePath(typeName)).Append('.')
+            .Append(method.Name)
+            .Append('(').Append(TypeRefEmitter.PrintArgumentList(method.Parameters)).Append(") end\n");
     }
 
-    private static void WriteOperator(StringBuilder builder, OperatorModel operatorModel)
+    private static void WriteGenericParameters(StringBuilder builder, IReadOnlyList<GenericParameterModel> parameters)
     {
-        builder.Append("---@operator ").Append(operatorModel.Operator);
-
-        if (operatorModel.InputType is not null)
+        if (parameters.Count == 0)
         {
-            builder.Append('(').Append(TypeRefEmitter.Print(operatorModel.InputType)).Append(')');
+            return;
         }
 
-        builder.Append(": ").Append(TypeRefEmitter.Print(operatorModel.ResultType)).Append('\n');
+        builder.Append('<').Append(string.Join(", ", parameters.Select(parameter => parameter.Name))).Append('>');
     }
 
-    private static bool IsConstructor(MethodModel method) =>
-        method.Name == "__new" && method.IsStatic;
+    private static bool IsConstructor(MethodModel method) => method.Name == MemberCollectorNames.Constructor;
 
-    private static bool IsFunction(MethodModel method) => !IsConstructor(method);
+    private static bool IsVoidMethod(MethodModel method) => method.Returns.Count == 0;
 
     private static void WriteVisibility(StringBuilder builder, MemberAccess access)
     {
@@ -334,38 +303,11 @@ internal static class SourceEmitter
         _ => "public"
     };
 
-    private static string EscapeMemberName(string name) =>
-        LuaKeywords.IsStatementKeyword(name) || NeedsQuoting(name) ? $"[\"{name}\"]" : name;
-
-    private static string Quote(string name) => $"\"{name}\"";
-
-    private static bool NeedsQuoting(string name) =>
-        name.Contains('.', StringComparison.Ordinal)
-        || name.Contains('<', StringComparison.Ordinal)
-        || name.Contains('>', StringComparison.Ordinal)
-        || name.Contains('[', StringComparison.Ordinal)
-        || name.Contains(']', StringComparison.Ordinal);
-
     private static void WriteDeprecated(StringBuilder builder, bool isDeprecated)
     {
         if (isDeprecated)
         {
             builder.Append("---@deprecated\n");
-        }
-    }
-
-    private static void WriteDocumentation(StringBuilder builder, string? documentation)
-    {
-        if (string.IsNullOrWhiteSpace(documentation))
-        {
-            return;
-        }
-
-        foreach (string line in documentation.Split(
-                     '\n',
-                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            builder.Append("--- ").Append(line).Append('\n');
         }
     }
 
@@ -396,4 +338,9 @@ internal static class SourceEmitter
             return child;
         }
     }
+}
+
+internal static class MemberCollectorNames
+{
+    public const string Constructor = "__new";
 }

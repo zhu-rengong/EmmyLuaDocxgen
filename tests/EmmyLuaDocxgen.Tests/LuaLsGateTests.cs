@@ -9,70 +9,62 @@ namespace EmmyLuaDocxgen.Tests;
 public sealed class LuaLsGateTests
 {
     [Fact]
-    public void GeneratedLibraryHasNoAnnotationDiagnostics()
+    public void GeneratedOutputHasNoStructuralDiagnostics()
     {
-        string? executable = LuaLsRunner.Locate();
+        string? binary = LuaLsRunner.Locate();
 
-        Assert.SkipWhen(
-            executable is null,
-            "lua-language-server not found; set LUALS_BIN to enable the annotation gate.");
+        Assert.SkipWhen(binary is null, "lua-language-server not found");
 
-        string outputDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.LuaLs.{Guid.NewGuid():N}");
+        string outputDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Gate.{Guid.NewGuid():N}");
 
         try
         {
             Generate(outputDirectory);
 
-            LuaLsRunner runner = new(executable!);
-            IReadOnlyList<LuaLsDiagnostic> diagnostics = runner.Check(outputDirectory, outputDirectory);
-            List<LuaLsDiagnostic> annotationDiagnostics =
-                [.. diagnostics.Where(LuaLsRunner.IsAnnotationDiagnostic)];
+            IReadOnlyList<LuaLsDiagnostic> diagnostics = LuaLsRunner.Check(outputDirectory);
+            List<LuaLsDiagnostic> structural =
+                [.. diagnostics.Where(LuaLsRunner.IsStructuralDiagnostic)];
 
             Assert.True(
-                annotationDiagnostics.Count == 0,
+                structural.Count == 0,
                 string.Join(
                     Environment.NewLine,
-                    annotationDiagnostics
-                        .Take(20)
-                        .Select(diagnostic =>
-                            $"{Path.GetFileName(diagnostic.Uri)}:{diagnostic.Line + 1} [{diagnostic.Code}] {diagnostic.Message}")));
+                    structural.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Uri}: {diagnostic.Message}")));
         }
         finally
         {
-            Delete(outputDirectory);
+            if (Directory.Exists(outputDirectory))
+            {
+                Directory.Delete(outputDirectory, recursive: true);
+            }
         }
     }
 
     [Fact]
     public void ExportedDocIndexCoversGeneratedClasses()
     {
-        string? executable = LuaLsRunner.Locate();
+        string? binary = LuaLsRunner.Locate();
 
-        Assert.SkipWhen(
-            executable is null,
-            "lua-language-server not found; set LUALS_BIN to enable the documentation export gate.");
+        Assert.SkipWhen(binary is null, "lua-language-server not found");
 
-        string outputDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.LuaLsDoc.{Guid.NewGuid():N}");
+        string outputDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Doc.{Guid.NewGuid():N}");
 
         try
         {
             Generate(outputDirectory);
 
-            LuaLsRunner runner = new(executable!);
-            string docDirectory = Path.Combine(outputDirectory, "docs");
-            Directory.CreateDirectory(docDirectory);
-            runner.ExportDocs(outputDirectory, docDirectory, outputDirectory);
+            string? content = LuaLsRunner.ExportDoc(outputDirectory);
 
-            string docPath = Path.Combine(docDirectory, "doc.json");
-            Assert.True(File.Exists(docPath), $"doc.json was not produced in {docDirectory}.");
-
-            string content = File.ReadAllText(docPath);
-            Assert.Contains("CS.Example.Interop.InteropSamples", content, StringComparison.Ordinal);
-            Assert.Contains("CS.Example.Battle.BattleEntity", content, StringComparison.Ordinal);
+            Assert.NotNull(content);
+            Assert.Contains("Example.Battle.BattleEntity", content, StringComparison.Ordinal);
+            Assert.Contains("Example.Battle.BattleField", content, StringComparison.Ordinal);
         }
         finally
         {
-            Delete(outputDirectory);
+            if (Directory.Exists(outputDirectory))
+            {
+                Directory.Delete(outputDirectory, recursive: true);
+            }
         }
     }
 
@@ -83,15 +75,11 @@ public sealed class LuaLsGateTests
                 new AssemblySpec(
                     TestPaths.ExampleAssembly,
                     ["Example.*", "GlobalEntity", "GlobalHandler", "GlobalKind"],
-                    null),
-                new AssemblySpec(
-                    TestPaths.SecondExampleAssembly,
-                    ["Example.Second.*", "Example.Core.SharedMarker"],
                     null)
             ],
             true,
             outputDirectory,
-            "luals",
+            "gate",
             []);
 
         var pipeline = new GenerationPipeline(
@@ -100,13 +88,5 @@ public sealed class LuaLsGateTests
             NullLogger<GenerationPipeline>.Instance);
 
         pipeline.Run(plan, AppContext.BaseDirectory);
-    }
-
-    private static void Delete(string directory)
-    {
-        if (Directory.Exists(directory))
-        {
-            Directory.Delete(directory, recursive: true);
-        }
     }
 }

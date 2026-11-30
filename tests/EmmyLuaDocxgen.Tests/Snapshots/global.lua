@@ -6,7 +6,6 @@ CS = {
         Core = {},
         Delegates = {},
         Enums = {},
-        Interop = {},
         Mapping = {},
         Members = {},
         Namespaces = {
@@ -19,58 +18,82 @@ CS = {
     }
 }
 
----@class CS.EventFacade<THandler>
----@field add fun(self: CS.EventFacade<THandler>, handler: THandler)
----@field remove fun(self: CS.EventFacade<THandler>, handler: THandler)
-CS.EventFacade = {}
+---@class System.Boolean
 
----@class CS.System.Collections.Generic.IEnumerator<T>
-CS.System.Collections.Generic.IEnumerator = {}
+---@class System.Byte
 
----@class CS.System.Collections.Generic.KeyValuePair<TKey, TValue>
-CS.System.Collections.Generic.KeyValuePair = {}
+---@class System.Char
 
----@class CS.System.Collections.IEnumerator
-CS.System.Collections.IEnumerator = {}
+---@class System.Collections.Generic.Dictionary<TKey, TValue>
 
----@class CS.System.DateTime
-CS.System.DateTime = {}
+---@class System.Collections.Generic.HashSet<T>
 
----@class CS.System.DateTimeOffset
-CS.System.DateTimeOffset = {}
+---@class System.Collections.Generic.IEnumerable<T>
 
----@class CS.System.EventArgs
-CS.System.EventArgs = {}
+---@class System.Collections.Generic.IEnumerator<T>
 
----@class CS.System.Exception
-CS.System.Exception = {}
+---@class System.Collections.Generic.IReadOnlyList<T>
 
----@class CS.System.Guid
-CS.System.Guid = {}
+---@class System.Collections.Generic.KeyValuePair<TKey, TValue>
 
----@class CS.System.IntPtr
-CS.System.IntPtr = {}
+---@class System.Collections.Generic.List<T>
 
----@class CS.System.Text.StringBuilder
-CS.System.Text.StringBuilder = {}
+---@class System.Collections.Generic.Queue<T>
 
----@class CS.System.Threading.Tasks.Task<TResult>
-CS.System.Threading.Tasks.Task = {}
+---@class System.Collections.Generic.Stack<T>
 
----@class CS.System.Threading.Tasks.ValueTask<TResult>
-CS.System.Threading.Tasks.ValueTask = {}
+---@class System.DateTime
 
----@class CS.System.TimeSpan
-CS.System.TimeSpan = {}
+---@class System.DateTimeOffset
 
----@class CS.System.UIntPtr
-CS.System.UIntPtr = {}
+---@class System.Decimal
 
----@class CS.System.Uri
-CS.System.Uri = {}
+---@class System.Double
 
----@class CS.System.ValueTuple<T1, T2>
-CS.System.ValueTuple = {}
+---@class System.Exception
 
----@class CS.System.Version
-CS.System.Version = {}
+---@class System.Guid
+
+---@class System.Int16
+
+---@class System.Int32
+
+---@class System.Int64
+
+---@class System.IntPtr
+
+---@class System.Object
+
+---@class System.SByte
+
+---@class System.Single
+
+---@class System.String
+
+---@class System.Text.StringBuilder
+
+---@class System.Threading.Tasks.Task
+
+---@class System.Threading.Tasks.Task<TResult>
+
+---@class System.Threading.Tasks.ValueTask
+
+---@class System.Threading.Tasks.ValueTask<TResult>
+
+---@class System.TimeSpan
+
+---@class System.UInt16
+
+---@class System.UInt32
+
+---@class System.UInt64
+
+---@class System.UIntPtr
+
+---@class System.Uri
+
+---@class System.ValueTuple<T1, T2>
+
+---@class System.ValueType
+
+---@class System.Version

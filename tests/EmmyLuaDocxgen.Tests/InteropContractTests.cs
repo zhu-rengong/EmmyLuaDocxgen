@@ -6,13 +6,13 @@ namespace EmmyLuaDocxgen.Tests;
 public sealed class InteropContractTests
 {
     [Fact]
-    public void RefParameterProducesInputAndReturnSlot()
+    public void RefParameterKeepsInputWithoutExtraReturnSlot()
     {
         MethodModel method = GetMethod(typeof(RefOutSamples), "Increment");
 
         ParameterModel parameter = Assert.Single(method.Parameters);
         Assert.Equal("value", parameter.Name);
-        Assert.Equal(2, method.Returns.Count);
+        Assert.Empty(method.Returns);
     }
 
     [Fact]
@@ -48,25 +48,16 @@ public sealed class InteropContractTests
     }
 
     [Fact]
-    public void InjectedParametersAreRemoved()
-    {
-        MethodModel method = GetMethod(typeof(RefOutSamples), "Injected");
-
-        Assert.Empty(method.Parameters);
-        Assert.Single(method.Returns);
-    }
-
-    [Fact]
     public void ParamsParameterBecomesVariadic()
     {
         ParameterModel parameter = Assert.Single(GetMethod(typeof(RefOutSamples), "Sum").Parameters);
 
         Assert.True(parameter.IsVariadic);
-        Assert.Equal(ParameterModel.VariadicName, parameter.Name);
+        Assert.Equal("System.Int32", Assert.IsType<NamedTypeRef>(parameter.Type).Name);
     }
 
     [Fact]
-    public void OptionalParameterUsesDefaultValue()
+    public void OptionalParameterUsesIsOptional()
     {
         MethodModel method = GetMethod(typeof(RefOutSamples), "Optional");
 
@@ -79,65 +70,52 @@ public sealed class InteropContractTests
     {
         MethodModel method = GetMethod(typeof(RefOutSamples), "Identity");
 
-        Assert.Equal("T", Assert.Single(method.GenericParameters));
+        GenericParameterModel generic = Assert.Single(method.GenericParameters);
+        Assert.Equal("T", generic.Name);
+        Assert.Null(generic.Constraint);
         Assert.Equal(2, method.Parameters.Count);
         Assert.Equal("generic0", method.Parameters[0].Name);
         Assert.Equal("userdata", Assert.IsType<NamedTypeRef>(method.Parameters[0].Type).Name);
     }
 
     [Fact]
-    public void RefStructMemberIsMarkedUnavailable()
-    {
-        MethodModel method = GetMethod(typeof(RefOutSamples), "SpanParameter");
-
-        Assert.NotNull(method.UnavailableReason);
-        Assert.Empty(method.Parameters);
-    }
-
-    [Fact]
-    public void EventWithValueTypeParameterIsRemoved()
+    public void EventsAreNotEmittedAsMembers()
     {
         IReadOnlyList<MemberModel> members = Collect(typeof(EventSamples));
 
-        Assert.DoesNotContain(members, member => member.Name == "ValueTyped");
-        Assert.Contains(members, member => member.Name == "ReferenceTyped");
+        Assert.DoesNotContain(members, member => member.Name is "ReferenceTyped" or "ValueTyped");
+        Assert.Contains(members, member => member.Name == "Touch");
     }
 
     [Fact]
-    public void EventWithReturnValueIsRemoved()
-    {
-        Assert.DoesNotContain(Collect(typeof(EventSamples)), member => member.Name == "Returning");
-    }
-
-    [Fact]
-    public void StringIndexerIsRemoved()
+    public void StringIndexerIsKept()
     {
         IReadOnlyList<MemberModel> members = Collect(typeof(IndexerSamples));
 
-        Assert.DoesNotContain(members, member => member is IndexerModel indexer
-            && indexer.KeyType is NamedTypeRef { Name: "string" });
-        Assert.Contains(members, member => member is IndexerModel);
+        Assert.Contains(members, member => member is IndexerModel indexer
+            && indexer.KeyType is NamedTypeRef { Name: "System.String" });
+        Assert.Contains(members, member => member is IndexerModel indexer
+            && indexer.KeyType is NamedTypeRef { Name: "System.Int32" });
     }
 
     [Fact]
-    public void LengthOrCountProducesLenOperator()
-    {
-        Assert.Contains(Collect(typeof(IndexerSamples)), member => member is OperatorModel { Operator: "len" });
-    }
-
-    [Fact]
-    public void OnlyDispatchedOperatorsAreEmitted()
+    public void OnlyFiveOperatorsAreEmitted()
     {
         string[] operators = [.. Collect(typeof(OperatorSamples)).OfType<OperatorModel>().Select(model => model.Operator)];
 
+        Assert.Equal(4, operators.Length);
         Assert.Contains("add", operators);
         Assert.Contains("sub", operators);
-        Assert.Contains("unm", operators);
         Assert.Contains("mul", operators);
-        Assert.Contains("len", operators);
-        Assert.DoesNotContain("pow", operators);
-        Assert.DoesNotContain("concat", operators);
-        Assert.DoesNotContain("len|", operators);
+        Assert.Contains("unm", operators);
+        Assert.DoesNotContain("mod", operators);
+        Assert.DoesNotContain("len", operators);
+    }
+
+    [Fact]
+    public void OperatorWithNonDeclaringFirstParameterIsSkipped()
+    {
+        Assert.Empty(Collect(typeof(OddOperatorSamples)).OfType<OperatorModel>());
     }
 
     [Fact]
@@ -170,5 +148,18 @@ public sealed class InteropContractTests
         MemberCollector collector = new(resolver, restrictions, includeNonPublic);
 
         return collector.Collect(type);
+    }
+}
+
+public sealed class EventSamples
+{
+    public event EventHandler? ReferenceTyped;
+
+    public event Action<int>? ValueTyped;
+
+    public void Touch()
+    {
+        ReferenceTyped?.Invoke(this, EventArgs.Empty);
+        ValueTyped?.Invoke(0);
     }
 }

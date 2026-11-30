@@ -7,20 +7,22 @@ internal sealed record LuaLsDiagnostic(string Uri, string Code, string Message, 
 
 internal sealed class LuaLsRunner(string executablePath)
 {
-    private static readonly string[] AnnotationDiagnosticPrefixes = ["LUADOC_", "LUA_DOC_"];
-    private static readonly string[] AnnotationDiagnosticCodes =
+    private static readonly string[] StructuralDiagnosticPrefixes = ["LUADOC_", "LUA_DOC_", "PARSER_"];
+
+    private static readonly string[] StructuralDiagnosticCodes =
     [
-        "undefined-doc-class",
-        "undefined-doc-name",
-        "undefined-doc-param",
-        "circle-doc-class",
-        "doc-field-no-class",
+        "syntax",
+        "miss-symbol",
+        "miss-name",
+        "miss-exp",
+        "miss-end",
+        "miss-sep-in-table",
         "unknown-operator",
+        "doc-field-no-class",
+        "circle-doc-class",
         "incomplete-signature-doc",
-        "duplicate-doc-alias",
         "duplicate-doc-field",
-        "duplicate-doc-param",
-        "missing-local-export-doc"
+        "miss-field"
     ];
 
     public string ExecutablePath { get; } = executablePath;
@@ -45,18 +47,37 @@ internal sealed class LuaLsRunner(string executablePath)
         return null;
     }
 
-    public IReadOnlyList<LuaLsDiagnostic> Check(string root, string workingDirectory)
+    public static IReadOnlyList<LuaLsDiagnostic> Check(string root)
     {
-        string resultPath = Path.Combine(workingDirectory, "check.json");
-        var arguments = new List<string>
+        string workingDirectory = Path.Combine(Path.GetTempPath(), $"luals-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workingDirectory);
+
+        try
         {
+            return Check(root, workingDirectory);
+        }
+        finally
+        {
+            if (Directory.Exists(workingDirectory))
+            {
+                Directory.Delete(workingDirectory, recursive: true);
+            }
+        }
+    }
+
+    public static IReadOnlyList<LuaLsDiagnostic> Check(string root, string workingDirectory)
+    {
+        LuaLsRunner runner = new(Locate() ?? throw new InvalidOperationException("lua-language-server not found"));
+        string resultPath = Path.Combine(workingDirectory, "check.json");
+        string[] arguments =
+        [
             $"--check={root}",
             "--check_format=json",
             $"--check_out_path={resultPath}",
             "--logpath=" + Path.Combine(workingDirectory, "logs")
-        };
+        ];
 
-        Run(arguments, workingDirectory);
+        runner.Run(arguments, workingDirectory);
 
         if (!File.Exists(resultPath))
         {
@@ -91,21 +112,46 @@ internal sealed class LuaLsRunner(string executablePath)
         return diagnostics;
     }
 
-    public void ExportDocs(string root, string outputDirectory, string workingDirectory)
+    public static string? ExportDoc(string root)
     {
-        var arguments = new List<string>
-        {
-            $"--doc={root}",
-            $"--doc_out_path={outputDirectory}",
-            "--logpath=" + Path.Combine(workingDirectory, "logs")
-        };
+        string? executable = Locate();
 
-        Run(arguments, workingDirectory);
+        if (executable is null)
+        {
+            return null;
+        }
+
+        LuaLsRunner runner = new(executable);
+        string workingDirectory = Path.Combine(Path.GetTempPath(), $"luals-doc-{Guid.NewGuid():N}");
+        string exportDirectory = Path.Combine(workingDirectory, "export");
+        Directory.CreateDirectory(exportDirectory);
+
+        try
+        {
+            runner.Run(
+                [
+                    $"--doc={root}",
+                    $"--doc_out_path={exportDirectory}",
+                    "--logpath=" + Path.Combine(workingDirectory, "logs")
+                ],
+                workingDirectory);
+
+            string docPath = Path.Combine(exportDirectory, "doc.json");
+
+            return File.Exists(docPath) ? File.ReadAllText(docPath) : null;
+        }
+        finally
+        {
+            if (Directory.Exists(workingDirectory))
+            {
+                Directory.Delete(workingDirectory, recursive: true);
+            }
+        }
     }
 
-    public static bool IsAnnotationDiagnostic(LuaLsDiagnostic diagnostic) =>
-        AnnotationDiagnosticPrefixes.Any(prefix => diagnostic.Code.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-        || AnnotationDiagnosticCodes.Contains(diagnostic.Code, StringComparer.OrdinalIgnoreCase);
+    public static bool IsStructuralDiagnostic(LuaLsDiagnostic diagnostic) =>
+        StructuralDiagnosticPrefixes.Any(prefix => diagnostic.Code.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        || StructuralDiagnosticCodes.Contains(diagnostic.Code, StringComparer.OrdinalIgnoreCase);
 
     private void Run(IReadOnlyList<string> arguments, string workingDirectory)
     {

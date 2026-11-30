@@ -4,42 +4,42 @@ namespace EmmyLuaDocxgen.Interop;
 
 internal sealed class ReferencedTypeCollector
 {
-    private readonly Dictionary<string, List<string>> _types = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Name, int Arity), List<string>> _types = [];
 
     public void Register(string name, IReadOnlyList<string> genericParameters)
     {
-        if (_types.TryGetValue(name, out List<string>? existing))
-        {
-            if (existing.Count == 0 && genericParameters.Count > 0)
-            {
-                _types[name] = [.. genericParameters];
-            }
-
-            return;
-        }
-
-        _types[name] = [.. genericParameters];
+        _types.TryAdd((name, genericParameters.Count), [.. genericParameters]);
     }
 
-    public void Remove(string name) => _types.Remove(name);
+    public void Remove(string name)
+    {
+        foreach ((string Name, int Arity) key in _types.Keys
+                     .Where(key => key.Name == name)
+                     .ToList())
+        {
+            _types.Remove(key);
+        }
+    }
 
     public IReadOnlyList<TypeModel> Build(IReadOnlySet<string> documentedNames)
     {
         List<TypeModel> models = [];
 
-        foreach (var (name, genericParameters) in _types.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        foreach (var entry in _types
+                     .OrderBy(entry => entry.Key.Name, StringComparer.Ordinal)
+                     .ThenBy(entry => entry.Key.Arity))
         {
-            if (documentedNames.Contains(name))
+            if (documentedNames.Contains(entry.Key.Name))
             {
                 continue;
             }
 
             models.Add(new TypeModel
             {
-                Name = name,
-                Namespace = GetNamespace(name),
+                Name = entry.Key.Name,
+                Namespace = GetNamespace(entry.Key.Name),
                 Kind = TypeModelKind.Class,
-                GenericParameters = genericParameters,
+                GenericParameters = [.. entry.Value.Select(name => new GenericParameterModel(name, null))],
                 IsPlaceholder = true
             });
         }
@@ -49,12 +49,8 @@ internal sealed class ReferencedTypeCollector
 
     private static string GetNamespace(string documentName)
     {
-        string trimmed = documentName.StartsWith(TypeIdentity.RootName + ".", StringComparison.Ordinal)
-            ? documentName[(TypeIdentity.RootName.Length + 1)..]
-            : documentName;
+        int lastDot = documentName.LastIndexOf('.');
 
-        int lastDot = trimmed.LastIndexOf('.');
-
-        return lastDot < 0 ? string.Empty : trimmed[..lastDot];
+        return lastDot < 0 ? string.Empty : documentName[..lastDot];
     }
 }

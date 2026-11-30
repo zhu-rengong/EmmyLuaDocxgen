@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Reflection;
 using EmmyLuaDocxgen.Model;
 
@@ -11,37 +10,8 @@ internal sealed class TypeRefResolver(TypeRefCache cache, ReferencedTypeCollecto
     public const string ValueTaskTypeName = "System.Threading.Tasks.ValueTask";
     public const string DelegateTypeName = "System.Delegate";
     public const string NullableTypeName = "System.Nullable`1";
-    public const string IEnumerableTypeName = "System.Collections.Generic.IEnumerable";
-    public const string IListTypeName = "System.Collections.Generic.IList";
-    public const string IDictionaryTypeName = "System.Collections.Generic.IDictionary";
-    public const string ScriptTypeName = "MoonSharp.Interpreter.Script";
-    public const string ScriptContextTypeName = "MoonSharp.Interpreter.ScriptExecutionContext";
-    public const string CallbackArgumentsTypeName = "MoonSharp.Interpreter.CallbackArguments";
-
-    private static readonly FrozenDictionary<string, LuaTypeRef> Primitives =
-        new Dictionary<string, LuaTypeRef>(StringComparer.Ordinal)
-        {
-            ["System.Boolean"] = LuaTypeRef.Boolean,
-            ["System.SByte"] = LuaTypeRef.Integer,
-            ["System.Int16"] = LuaTypeRef.Integer,
-            ["System.Int32"] = LuaTypeRef.Integer,
-            ["System.Int64"] = LuaTypeRef.Integer,
-            ["System.Byte"] = LuaTypeRef.Integer,
-            ["System.UInt16"] = LuaTypeRef.Integer,
-            ["System.UInt32"] = LuaTypeRef.Integer,
-            ["System.UInt64"] = LuaTypeRef.String,
-            ["System.Single"] = LuaTypeRef.Number,
-            ["System.Double"] = LuaTypeRef.Number,
-            ["System.Decimal"] = LuaTypeRef.Number,
-            ["System.Char"] = LuaTypeRef.String,
-            ["System.String"] = LuaTypeRef.String,
-            ["System.Object"] = LuaTypeRef.Any
-        }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private readonly Dictionary<Type, LuaTypeRef> _local = [];
-
-    public static bool IsInjectedParameter(Type parameterType) =>
-        parameterType.FullName is ScriptTypeName or ScriptContextTypeName or CallbackArgumentsTypeName;
 
     public static bool IsVoid(Type type) => type.FullName == VoidTypeName;
 
@@ -49,6 +19,10 @@ internal sealed class TypeRefResolver(TypeRefCache cache, ReferencedTypeCollecto
 
     public static bool IsAsyncReturn(Type type) =>
         IsAssignableTo(type, TaskTypeName) || GetDefinitionFullName(type) == ValueTaskTypeName;
+
+    public static bool IsAsyncMethod(MethodInfo method) =>
+        IsAsyncReturn(method.ReturnType)
+        || RuntimeAttributes.HasAttribute(method, RuntimeAttributes.AsyncStateMachine);
 
     public static bool IsNullable(Type type, out Type underlying)
     {
@@ -137,7 +111,7 @@ internal sealed class TypeRefResolver(TypeRefCache cache, ReferencedTypeCollecto
             return new NamedTypeRef(type.Name);
         }
 
-        if (type.IsPointer || type.IsFunctionPointer || type.IsByRefLike)
+        if (type.IsPointer || type.IsFunctionPointer)
         {
             return LuaTypeRef.Userdata;
         }
@@ -147,46 +121,14 @@ internal sealed class TypeRefResolver(TypeRefCache cache, ReferencedTypeCollecto
             return new UnionTypeRef([Resolve(underlying), LuaTypeRef.Nil]);
         }
 
-        if (Primitives.TryGetValue(type.FullName ?? string.Empty, out LuaTypeRef? primitive))
-        {
-            return primitive;
-        }
-
         if (type.IsArray)
         {
             return new ArrayTypeRef(Resolve(type.GetElementType()!));
         }
 
-        if (type.IsEnum)
-        {
-            return RegisterNamed(type);
-        }
-
         if (IsDelegate(type))
         {
             return ResolveDelegate(type);
-        }
-
-        if (FindGenericInterface(type, IListTypeName) is { } list)
-        {
-            return new ArrayTypeRef(Resolve(list.GetGenericArguments()[0]));
-        }
-
-        if (FindGenericInterface(type, IDictionaryTypeName) is { } dictionary)
-        {
-            Type[] arguments = dictionary.GetGenericArguments();
-
-            return new MapTypeRef(Resolve(arguments[0]), Resolve(arguments[1]));
-        }
-
-        if (FindGenericInterface(type, IEnumerableTypeName) is { } enumerable)
-        {
-            return new FunctionTypeRef([], [Resolve(enumerable.GetGenericArguments()[0])]);
-        }
-
-        if (typeof(System.Collections.IEnumerable).IsAssignableFrom(type))
-        {
-            return new FunctionTypeRef([], []);
         }
 
         return RegisterNamed(type);
@@ -205,10 +147,21 @@ internal sealed class TypeRefResolver(TypeRefCache cache, ReferencedTypeCollecto
 
         foreach (ParameterInfo parameter in invoke.GetParameters())
         {
+            if (RuntimeAttributes.HasAttribute(parameter, RuntimeAttributes.ParamArray))
+            {
+                parameters.Add(new ParameterModel(
+                    ParameterModel.VariadicName,
+                    Resolve(parameter.ParameterType.GetElementType()!),
+                    false,
+                    true));
+
+                continue;
+            }
+
             parameters.Add(new ParameterModel(
                 parameter.Name ?? "arg",
                 Resolve(parameter.ParameterType),
-                RuntimeAttributes.HasDefaultValue(parameter),
+                parameter.IsOptional,
                 false));
         }
 
@@ -263,28 +216,5 @@ internal sealed class TypeRefResolver(TypeRefCache cache, ReferencedTypeCollecto
         }
 
         return $"{name}{suffix}";
-    }
-
-    private static Type? FindGenericInterface(Type type, string definitionFullName)
-    {
-        if (type.IsInterface && GetDefinitionFullName(type) == definitionFullName)
-        {
-            return type;
-        }
-
-        if (!type.IsInterface && GetDefinitionFullName(type) == definitionFullName)
-        {
-            return type;
-        }
-
-        foreach (Type candidate in type.GetInterfaces())
-        {
-            if (GetDefinitionFullName(candidate) == definitionFullName)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
     }
 }

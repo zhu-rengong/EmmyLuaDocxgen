@@ -4,7 +4,7 @@ namespace EmmyLuaDocxgen.Model;
 
 internal static class TypeIdentity
 {
-    public const string RootName = "CS";
+    public const string ValueRoot = "CS";
 
     public static string GetDocumentName(Type type)
     {
@@ -17,8 +17,10 @@ internal static class TypeIdentity
 
         parts.AddRange(GetNestingPath(type, StripArity));
 
-        return $"{RootName}.{string.Join('.', parts)}";
+        return string.Join('.', parts);
     }
+
+    public static string GetValuePath(string documentName) => $"{ValueRoot}.{documentName}";
 
     public static string GetClrName(Type type)
     {
