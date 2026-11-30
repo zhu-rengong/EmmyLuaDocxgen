@@ -91,11 +91,7 @@ internal static class RootCommandFactory
     {
         string fullConfigPath = Path.GetFullPath(configPath);
 
-        HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
-        {
-            Args = [],
-            ContentRootPath = AppContext.BaseDirectory
-        });
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder();
 
         builder.Configuration.Sources.Clear();
         builder.Configuration.SetBasePath(Path.GetDirectoryName(fullConfigPath)!);
