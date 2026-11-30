@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Reflection;
 using EmmyLuaDocxgen.Lua;
 using EmmyLuaDocxgen.Lua.Doc;
@@ -13,18 +12,8 @@ internal sealed class TypeGenerator
         BindingFlags.Instance | BindingFlags.Static |
         BindingFlags.DeclaredOnly;
 
-    private static readonly BindingFlags EnumValueFieldFlags =
-        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-
     private static readonly BindingFlags PublicInstanceConstructorFlags =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-
-    private static readonly FrozenSet<string> OmittedBaseTypeNames = new[]
-    {
-        "System.Enum",
-        "System.Delegate",
-        "System.MulticastDelegate"
-    }.ToFrozenSet(StringComparer.Ordinal);
 
     private readonly BindingFlags _memberBindingFlags;
     private readonly TypeMapper _typeMapper;
@@ -48,15 +37,15 @@ internal sealed class TypeGenerator
     {
         var luaEnum = new LuaEnum
         {
-            Name = _typeMapper.GetQualifiedTypeName(enumType)
+            Name = TypeHelper.GetQualifiedTypeName(enumType)
         };
 
-        var underlyingTypeName = enumType.GetField("value__", EnumValueFieldFlags)?.FieldType.FullName ?? "System.Int32";
+        Type underlyingType = Enum.GetUnderlyingType(enumType);
 
         var members = enumType.GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(field => (field.Name, Value: field.GetRawConstantValue()))
             .Where(member => member.Value is not null)
-            .OrderBy(member => ToUnsignedValue(member.Value!, underlyingTypeName))
+            .OrderBy(member => ToUnsignedValue(member.Value!, underlyingType))
             .Select(member => new LuaEnumMember(member.Name, Convert.ToInt32(member.Value).ToString()));
 
         luaEnum.Members.AddRange(members);
@@ -64,7 +53,7 @@ internal sealed class TypeGenerator
         return luaEnum;
     }
 
-    private static ulong ToUnsignedValue(object value, string underlyingTypeName) => underlyingTypeName switch
+    private static ulong ToUnsignedValue(object value, Type underlyingType) => underlyingType.FullName switch
     {
         "System.SByte" => unchecked((ulong)Convert.ToSByte(value)),
         "System.Int16" => unchecked((ulong)Convert.ToInt16(value)),
@@ -79,7 +68,7 @@ internal sealed class TypeGenerator
 
     private LuaDelegateAlias GenerateDelegate(Type delegateType) => new()
     {
-        Name = _typeMapper.GetQualifiedTypeName(delegateType),
+        Name = TypeHelper.GetQualifiedTypeName(delegateType),
         GenericParameters = _typeMapper.GetGenericParameterNames(delegateType),
         Signature = _typeMapper.MapRequired(delegateType)
     };
@@ -90,7 +79,7 @@ internal sealed class TypeGenerator
 
         var luaClass = new LuaClass
         {
-            Name = _typeMapper.GetQualifiedTypeName(clrType),
+            Name = TypeHelper.GetQualifiedTypeName(clrType),
             GenericParameters = genericParameters,
             BaseTypes = CollectBaseTypes(clrType),
             IsDeprecated = TypeHelper.IsObsolete(clrType)
@@ -109,13 +98,11 @@ internal sealed class TypeGenerator
     private List<LuaTypeExpr> CollectBaseTypes(Type clrType)
     {
         var baseTypes = new List<LuaTypeExpr>(4);
-        string typeName = _typeMapper.GetQualifiedTypeName(clrType);
+        string typeName = TypeHelper.GetQualifiedTypeName(clrType);
 
         Type? baseType = clrType.BaseType;
 
-        if (baseType != null
-            && !IsOmittedBaseType(baseType)
-            && _typeMapper.GetQualifiedTypeName(baseType) != typeName)
+        if (baseType != null && TypeHelper.GetQualifiedTypeName(baseType) != typeName)
         {
             baseTypes.Add(_typeMapper.MapRequired(baseType));
         }
@@ -128,7 +115,7 @@ internal sealed class TypeGenerator
         foreach (Type interfaceType in clrType.GetInterfaces())
         {
             if (interfaceType.Assembly != clrType.Assembly
-                || _typeMapper.GetQualifiedTypeName(interfaceType) == typeName)
+                || TypeHelper.GetQualifiedTypeName(interfaceType) == typeName)
             {
                 continue;
             }
@@ -138,9 +125,6 @@ internal sealed class TypeGenerator
 
         return baseTypes;
     }
-
-    private static bool IsOmittedBaseType(Type type) =>
-        type.FullName is { } fullName && OmittedBaseTypeNames.Contains(fullName);
 
     private void GenerateFields(Type clrType, LuaClass luaClass)
     {
@@ -204,7 +188,7 @@ internal sealed class TypeGenerator
     {
         var methods = clrType.GetMethods(_memberBindingFlags)
             .Where(method => method.IsSpecialName
-                && !TypeHelper.IsGenericMethod(method)
+                && !method.IsGenericMethod
                 && !TypeHelper.IsCompilerGenerated(method));
 
         foreach (var method in methods)
@@ -258,7 +242,7 @@ internal sealed class TypeGenerator
     {
         var methodGroups = clrType.GetMethods(_memberBindingFlags)
             .Where(method => !method.IsSpecialName
-                && !TypeHelper.IsGenericMethod(method)
+                && !method.IsGenericMethod
                 && !TypeHelper.IsCompilerGenerated(method))
             .GroupBy(method => new
             {
@@ -307,7 +291,7 @@ internal sealed class TypeGenerator
     {
         var genericMethods = clrType.GetMethods(_memberBindingFlags)
             .Where(method => !method.IsSpecialName
-                && TypeHelper.IsGenericMethod(method)
+                && method.IsGenericMethod
                 && !TypeHelper.IsCompilerGenerated(method));
 
         foreach (MethodInfo method in genericMethods)
@@ -334,7 +318,7 @@ internal sealed class TypeGenerator
 
     private void GenerateConstructors(Type clrType, LuaClass luaClass, IReadOnlyList<string> genericParameters)
     {
-        string className = _typeMapper.GetQualifiedTypeName(clrType);
+        string className = TypeHelper.GetQualifiedTypeName(clrType);
         var constructors = clrType.GetConstructors(PublicInstanceConstructorFlags)
             .OrderBy(constructor => constructor.GetParameters().Length)
             .ToList();

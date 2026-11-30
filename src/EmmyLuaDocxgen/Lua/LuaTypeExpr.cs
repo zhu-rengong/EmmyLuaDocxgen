@@ -1,6 +1,6 @@
 namespace EmmyLuaDocxgen.Lua;
 
-public enum LuaTypePrecedence
+internal enum LuaTypePrecedence
 {
     Function,
     Union,
@@ -8,37 +8,32 @@ public enum LuaTypePrecedence
     Atom
 }
 
-public abstract record LuaTypeExpr
+internal abstract record LuaTypeExpr
 {
     public abstract LuaTypePrecedence Precedence { get; }
 }
 
-public sealed record LuaNameType(string Name) : LuaTypeExpr
+internal sealed record LuaNameType(string Name) : LuaTypeExpr
 {
     public override LuaTypePrecedence Precedence => LuaTypePrecedence.Atom;
 }
 
-public sealed record LuaUnionType(IReadOnlyList<LuaTypeExpr> Members) : LuaTypeExpr
+internal sealed record LuaUnionType(IReadOnlyList<LuaTypeExpr> Members) : LuaTypeExpr
 {
     public override LuaTypePrecedence Precedence => LuaTypePrecedence.Union;
 }
 
-public sealed record LuaArrayType(LuaTypeExpr ElementType) : LuaTypeExpr
+internal sealed record LuaArrayType(LuaTypeExpr ElementType) : LuaTypeExpr
 {
     public override LuaTypePrecedence Precedence => LuaTypePrecedence.Array;
 }
 
-public sealed record LuaTableType(LuaTypeExpr KeyType, LuaTypeExpr ValueType) : LuaTypeExpr
+internal sealed record LuaGenericType(string Name, IReadOnlyList<LuaTypeExpr> Arguments) : LuaTypeExpr
 {
     public override LuaTypePrecedence Precedence => LuaTypePrecedence.Atom;
 }
 
-public sealed record LuaGenericType(string Name, IReadOnlyList<LuaTypeExpr> Arguments) : LuaTypeExpr
-{
-    public override LuaTypePrecedence Precedence => LuaTypePrecedence.Atom;
-}
-
-public sealed record LuaFunctionType(
+internal sealed record LuaFunctionType(
     IReadOnlyList<LuaParameter> Parameters,
     IReadOnlyList<LuaReturnType> ReturnTypes) : LuaTypeExpr
 {

@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace EmmyLuaDocxgen.Lua;
 
-public enum LuaAccessModifier
+internal enum LuaAccessModifier
 {
     Unknown,
     Public,
@@ -11,18 +11,16 @@ public enum LuaAccessModifier
     Package
 }
 
-public static class LuaAccessModifierExtensions
+internal static class LuaAccessModifierExtensions
 {
-    private static readonly Dictionary<LuaAccessModifier, string> AccessModifierNames = new()
+    public static string ToName(this LuaAccessModifier accessModifier) => accessModifier switch
     {
-        [LuaAccessModifier.Public] = "public",
-        [LuaAccessModifier.Private] = "private",
-        [LuaAccessModifier.Protected] = "protected",
-        [LuaAccessModifier.Package] = "package",
-        [LuaAccessModifier.Unknown] = string.Empty
+        LuaAccessModifier.Public => "public",
+        LuaAccessModifier.Private => "private",
+        LuaAccessModifier.Protected => "protected",
+        LuaAccessModifier.Package => "package",
+        _ => string.Empty
     };
-
-    public static string ToName(this LuaAccessModifier accessModifier) => AccessModifierNames[accessModifier];
 
     public static bool IsAnnotationRequired(this LuaAccessModifier accessModifier) =>
         accessModifier is LuaAccessModifier.Private or LuaAccessModifier.Protected or LuaAccessModifier.Package;
@@ -32,28 +30,28 @@ public static class LuaAccessModifierExtensions
         {
             PropertyInfo { GetMethod: not null } property => property.GetMethod!.AccessModifierMappingToLua(),
             PropertyInfo { SetMethod: not null } property => property.SetMethod!.AccessModifierMappingToLua(),
-            FieldInfo field => MapFieldAccessModifier(field),
-            MethodBase method => MapMethodAccessModifier(method),
-            _ => LuaAccessModifier.Unknown
+            _ => MapFlags(member)
         };
 
-    private static LuaAccessModifier MapFieldAccessModifier(FieldInfo field) =>
-        field switch
-        {
-            _ when field.IsPublic => LuaAccessModifier.Public,
-            _ when field.IsPrivate => LuaAccessModifier.Private,
-            _ when field.IsFamily => LuaAccessModifier.Protected,
-            _ when field.IsAssembly => LuaAccessModifier.Package,
-            _ => LuaAccessModifier.Unknown
-        };
+    private static LuaAccessModifier MapFlags(MemberInfo member) => member switch
+    {
+        FieldInfo field => Map(
+            field.IsPublic,
+            field.IsPrivate,
+            field.IsFamily,
+            field.IsAssembly),
+        MethodBase method => Map(
+            method.IsPublic,
+            method.IsPrivate,
+            method.IsFamily,
+            method.IsAssembly),
+        _ => LuaAccessModifier.Unknown
+    };
 
-    private static LuaAccessModifier MapMethodAccessModifier(MethodBase method) =>
-        method switch
-        {
-            _ when method.IsPublic => LuaAccessModifier.Public,
-            _ when method.IsPrivate => LuaAccessModifier.Private,
-            _ when method.IsFamily => LuaAccessModifier.Protected,
-            _ when method.IsAssembly => LuaAccessModifier.Package,
-            _ => LuaAccessModifier.Unknown
-        };
+    private static LuaAccessModifier Map(bool isPublic, bool isPrivate, bool isFamily, bool isAssembly) =>
+        isPublic ? LuaAccessModifier.Public
+        : isPrivate ? LuaAccessModifier.Private
+        : isFamily ? LuaAccessModifier.Protected
+        : isAssembly ? LuaAccessModifier.Package
+        : LuaAccessModifier.Unknown;
 }

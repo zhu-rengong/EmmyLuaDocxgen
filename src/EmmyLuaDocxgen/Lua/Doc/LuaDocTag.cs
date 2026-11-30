@@ -1,12 +1,12 @@
 namespace EmmyLuaDocxgen.Lua.Doc;
 
-public abstract record LuaDocLine;
+internal abstract record LuaDocLine;
 
-public sealed record LuaDocText(string Text) : LuaDocLine;
+internal sealed record LuaDocText(string Text) : LuaDocLine;
 
-public abstract record LuaDocTag : LuaDocLine;
+internal abstract record LuaDocTag : LuaDocLine;
 
-public enum LuaMarker
+internal enum LuaMarker
 {
     Meta,
     Deprecated,
@@ -14,29 +14,29 @@ public enum LuaMarker
     Async
 }
 
-public sealed record LuaMarkerTag(LuaMarker Marker) : LuaDocTag;
+internal sealed record LuaMarkerTag(LuaMarker Marker) : LuaDocTag;
 
-public sealed record LuaVisibilityTag(LuaAccessModifier AccessModifier) : LuaDocTag;
+internal sealed record LuaVisibilityTag(LuaAccessModifier AccessModifier) : LuaDocTag;
 
-public sealed record LuaClassTag(
+internal sealed record LuaClassTag(
     string Name,
     IReadOnlyList<string> GenericParameters,
     IReadOnlyList<LuaTypeExpr> BaseTypes) : LuaDocTag;
 
-public sealed record LuaEnumTag(string Name) : LuaDocTag;
+internal sealed record LuaEnumTag(string Name) : LuaDocTag;
 
-public sealed record LuaAliasTag(string Name, IReadOnlyList<string> GenericParameters, LuaTypeExpr Type) : LuaDocTag;
+internal sealed record LuaAliasTag(string Name, IReadOnlyList<string> GenericParameters, LuaTypeExpr Type) : LuaDocTag;
 
-public sealed record LuaFieldTag(string Name, LuaTypeExpr Type, LuaAccessModifier AccessModifier) : LuaDocTag;
+internal sealed record LuaFieldTag(string Name, LuaTypeExpr Type, LuaAccessModifier AccessModifier) : LuaDocTag;
 
-public sealed record LuaIndexFieldTag(LuaTypeExpr KeyType, LuaTypeExpr ValueType) : LuaDocTag;
+internal sealed record LuaIndexFieldTag(LuaTypeExpr KeyType, LuaTypeExpr ValueType) : LuaDocTag;
 
-public sealed record LuaParamTag(LuaParameter Parameter) : LuaDocTag;
+internal sealed record LuaParamTag(LuaParameter Parameter) : LuaDocTag;
 
-public sealed record LuaReturnTag(LuaReturnType ReturnType) : LuaDocTag;
+internal sealed record LuaReturnTag(LuaReturnType ReturnType) : LuaDocTag;
 
-public sealed record LuaGenericTag(LuaGenericParameter Parameter) : LuaDocTag;
+internal sealed record LuaGenericTag(LuaGenericParameter Parameter) : LuaDocTag;
 
-public sealed record LuaOverloadTag(LuaFunctionType Function) : LuaDocTag;
+internal sealed record LuaOverloadTag(LuaFunctionType Function) : LuaDocTag;
 
-public sealed record LuaOperatorTag(string Operator, LuaTypeExpr? InputType, LuaTypeExpr ResultType) : LuaDocTag;
+internal sealed record LuaOperatorTag(string Operator, LuaTypeExpr? InputType, LuaTypeExpr ResultType) : LuaDocTag;

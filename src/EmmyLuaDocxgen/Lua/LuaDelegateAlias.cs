@@ -2,11 +2,11 @@ using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaDelegateAlias : LuaType
+internal sealed record LuaDelegateAlias : LuaType
 {
     public IReadOnlyList<string> GenericParameters { get; init; } = [];
 
-    public LuaTypeExpr Signature { get; init; } = default!;
+    public required LuaTypeExpr Signature { get; init; }
 
     public LuaDocBlock CreateDocBlock() => new LuaDocBlock().Add(new LuaAliasTag(Name, GenericParameters, Signature));
 }

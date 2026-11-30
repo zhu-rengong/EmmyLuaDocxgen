@@ -1,3 +1,3 @@
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaMethod : LuaCallable;
+internal sealed record LuaMethod : LuaCallable;

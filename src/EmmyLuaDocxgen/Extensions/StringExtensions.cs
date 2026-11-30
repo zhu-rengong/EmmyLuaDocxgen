@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace EmmyLuaDocxgen.Extensions;
 
-public static class StringExtensions
+internal static class StringExtensions
 {
     public static string Tab(this string value, int count) => $"{new string(' ', count)}{value}";
 

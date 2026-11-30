@@ -1,6 +1,6 @@
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaConstructor : LuaCallable
+internal sealed record LuaConstructor : LuaCallable
 {
     public LuaConstructor()
     {

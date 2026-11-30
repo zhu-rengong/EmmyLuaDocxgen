@@ -2,7 +2,7 @@ using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
-public abstract record LuaCallable
+internal abstract record LuaCallable
 {
     public string Name { get; init; } = string.Empty;
 

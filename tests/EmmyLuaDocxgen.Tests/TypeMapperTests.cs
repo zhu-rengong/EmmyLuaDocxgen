@@ -71,7 +71,7 @@ public sealed class TypeMapperTests
     public void MapsEnumsToQualifiedNames()
     {
         Assert.Equal("System.DayOfWeek", Print(typeof(DayOfWeek)));
-        Assert.Equal("System.DayOfWeek", _mapper.GetQualifiedTypeName(typeof(DayOfWeek)));
+        Assert.Equal("System.DayOfWeek", TypeHelper.GetQualifiedTypeName(typeof(DayOfWeek)));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class TypeMapperTests
     public void MapsGenericTypesToGenericNames()
     {
         Assert.Equal("System.Collections.Generic.List<System.Int32>", Print(typeof(List<int>)));
-        Assert.Equal("System.Collections.Generic.List", _mapper.GetQualifiedTypeName(typeof(List<int>)));
+        Assert.Equal("System.Collections.Generic.List", TypeHelper.GetQualifiedTypeName(typeof(List<int>)));
         Assert.Equal(
             "System.Collections.Generic.Dictionary<System.String, System.Int32>",
             Print(typeof(Dictionary<string, int>)));
@@ -118,7 +118,6 @@ public sealed class TypeMapperTests
         MethodInfo method = typeof(Colliding<>).GetMethod(nameof(Colliding<>.Echo))!;
 
         Assert.Equal("T", _mapper.GetGenericParameterNames(typeof(Colliding<>)).Single());
-        Assert.Equal("T2", _mapper.GetMethodGenericParameterNames(method).Single());
         Assert.Equal("T2", _mapper.GetGenericParameterName(method.GetGenericArguments()[0]));
     }
 
@@ -217,7 +216,7 @@ public sealed class TypeMapperTests
     [Fact]
     public void BuildsQualifiedNamesForNestedTypes()
     {
-        Assert.Equal("EmmyLuaDocxgen.Tests.TypeMapperTests.Outer.Inner", _mapper.GetQualifiedTypeName(typeof(Outer.Inner)));
+        Assert.Equal("EmmyLuaDocxgen.Tests.TypeMapperTests.Outer.Inner", TypeHelper.GetQualifiedTypeName(typeof(Outer.Inner)));
     }
 
     [Fact]

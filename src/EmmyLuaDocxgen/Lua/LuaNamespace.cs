@@ -1,6 +1,6 @@
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaNamespace
+internal sealed record LuaNamespace
 {
     public string Name { get; init; } = string.Empty;
 

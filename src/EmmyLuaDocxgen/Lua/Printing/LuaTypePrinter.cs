@@ -29,8 +29,6 @@ internal static class LuaTypePrinter
             " | ",
             unionType.Members.Select(member => Print(member, LuaTypePrecedence.Union))),
         LuaArrayType arrayType => $"{Print(arrayType.ElementType, LuaTypePrecedence.Array)}[]",
-        LuaTableType tableType =>
-            $"{{ [{Print(tableType.KeyType, LuaTypePrecedence.Union)}]: {Print(tableType.ValueType, LuaTypePrecedence.Union)} }}",
         LuaGenericType genericType =>
             $"{genericType.Name}<{string.Join(", ", genericType.Arguments.Select(argument => Print(argument, LuaTypePrecedence.Function)))}>",
         LuaFunctionType functionType => PrintFunction(functionType),

@@ -1,16 +1,17 @@
+using System.Collections.Frozen;
 using EmmyLuaDocxgen.Lua;
 
 namespace EmmyLuaDocxgen.Generation;
 
 internal sealed class ExternalTypeRegistry
 {
-    private readonly HashSet<string> _documentedTypeNames;
+    private readonly FrozenSet<string> _documentedTypeNames;
     private readonly Dictionary<(string Name, int Arity), LuaClassStub> _stubs = [];
     private readonly object _gate = new();
 
     public ExternalTypeRegistry(IEnumerable<string> documentedTypeNames)
     {
-        _documentedTypeNames = documentedTypeNames.ToHashSet(StringComparer.Ordinal);
+        _documentedTypeNames = documentedTypeNames.ToFrozenSet(StringComparer.Ordinal);
     }
 
     public void Register(string name, IReadOnlyList<string> genericParameters)

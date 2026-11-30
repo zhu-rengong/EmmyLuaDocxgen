@@ -1,6 +1,6 @@
 namespace EmmyLuaDocxgen.Lua;
 
-public abstract record LuaType
+internal abstract record LuaType
 {
     public string Name { get; init; } = string.Empty;
 }

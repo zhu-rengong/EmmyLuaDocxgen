@@ -1,13 +1,13 @@
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaFile
+internal sealed record LuaFile
 {
     public string AssemblyName { get; init; } = string.Empty;
 
-    public LuaNamespace Namespace { get; init; } = default!;
+    public required LuaNamespace Namespace { get; init; }
 }
 
-public sealed record LuaGlobal
+internal sealed record LuaGlobal
 {
     public List<string> Namespaces { get; init; } = [];
 

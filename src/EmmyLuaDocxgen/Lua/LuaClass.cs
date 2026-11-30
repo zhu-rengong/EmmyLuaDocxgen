@@ -2,7 +2,7 @@ using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaClass : LuaType
+internal sealed record LuaClass : LuaType
 {
     public IReadOnlyList<string> GenericParameters { get; init; } = [];
 
@@ -44,7 +44,7 @@ public sealed record LuaClass : LuaType
     }
 }
 
-public sealed record LuaClassStub : LuaType
+internal sealed record LuaClassStub : LuaType
 {
     public IReadOnlyList<string> GenericParameters { get; init; } = [];
 

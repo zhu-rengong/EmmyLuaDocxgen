@@ -12,16 +12,16 @@ public sealed class AssemblyLoaderTests
     {
         var logger = new TestLogger<AssemblyLoader>();
         var loader = new AssemblyLoader(logger);
-        var result = loader.LoadAssembly(CreateOptions("*"));
+        var result = loader.LoadAssembly(CreateOptions("*"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity");
-            Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity+Metadata");
-            Assert.Contains(success.Types, type => type.FullName == "GlobalEntity");
-            Assert.Contains(success.Types, type => type.FullName == "Example.Types.Box`1");
-            Assert.Equal("Example", success.AssemblyName);
+            Assert.Contains(result.Types, type => type.FullName == "Example.Core.Entity");
+            Assert.Contains(result.Types, type => type.FullName == "Example.Core.Entity+Metadata");
+            Assert.Contains(result.Types, type => type.FullName == "GlobalEntity");
+            Assert.Contains(result.Types, type => type.FullName == "Example.Types.Box`1");
+            Assert.Equal("Example", result.AssemblyName);
         }
     }
 
@@ -29,14 +29,14 @@ public sealed class AssemblyLoaderTests
     public void LoadsTypesByNamespaceWildcard()
     {
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
-            .LoadAssembly(CreateOptions("Example.Core.*"));
+            .LoadAssembly(CreateOptions("Example.Core.*"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity");
-            Assert.Contains(success.Types, type => type.FullName == "Example.Core.Entity+Metadata");
-            Assert.DoesNotContain(success.Types, type => type.FullName == "Example.Battle.BattleEntity");
+            Assert.Contains(result.Types, type => type.FullName == "Example.Core.Entity");
+            Assert.Contains(result.Types, type => type.FullName == "Example.Core.Entity+Metadata");
+            Assert.DoesNotContain(result.Types, type => type.FullName == "Example.Battle.BattleEntity");
         }
     }
 
@@ -44,12 +44,12 @@ public sealed class AssemblyLoaderTests
     public void LoadsTypeByExactName()
     {
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
-            .LoadAssembly(CreateOptions("Example.Core.IEntity"));
+            .LoadAssembly(CreateOptions("Example.Core.IEntity"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            var type = Assert.Single(success.Types);
+            var type = Assert.Single(result.Types);
             Assert.Equal("Example.Core.IEntity", type.FullName);
         }
     }
@@ -58,16 +58,18 @@ public sealed class AssemblyLoaderTests
     public void LoadsRuntimeAssemblyByPrefix()
     {
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
-            .LoadAssembly(new AssemblyOptions
-            {
-                Path = "runtime:System.Private.CoreLib.dll",
-                Types = ["System.DateTime"]
-            });
+            .LoadAssembly(
+                new AssemblyOptions
+                {
+                    Path = "runtime:System.Private.CoreLib.dll",
+                    Types = ["System.DateTime"]
+                },
+                []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            var type = Assert.Single(success.Types);
+            var type = Assert.Single(result.Types);
             Assert.Equal("System.DateTime", type.FullName);
         }
     }
@@ -129,12 +131,12 @@ public sealed class AssemblyLoaderTests
     public void LoadsGenericTypeByClrName()
     {
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
-            .LoadAssembly(CreateOptions("Example.Types.Box`1"));
+            .LoadAssembly(CreateOptions("Example.Types.Box`1"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            var type = Assert.Single(success.Types);
+            var type = Assert.Single(result.Types);
             Assert.True(type.IsGenericTypeDefinition);
             Assert.Equal("Example.Types.Box`1", type.FullName);
         }
@@ -144,13 +146,13 @@ public sealed class AssemblyLoaderTests
     public void LoadsGenericTypesByNamespaceWildcard()
     {
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
-            .LoadAssembly(CreateOptions("Example.Types.*"));
+            .LoadAssembly(CreateOptions("Example.Types.*"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            Assert.Contains(success.Types, type => type.FullName == "Example.Types.Box`1");
-            Assert.Contains(success.Types, type => type.FullName == "Example.Types.IntBox");
+            Assert.Contains(result.Types, type => type.FullName == "Example.Types.Box`1");
+            Assert.Contains(result.Types, type => type.FullName == "Example.Types.IntBox");
         }
     }
 
@@ -158,12 +160,12 @@ public sealed class AssemblyLoaderTests
     public void DoesNotMatchGenericTypeByStrippedName()
     {
         var logger = new TestLogger<AssemblyLoader>();
-        var result = new AssemblyLoader(logger).LoadAssembly(CreateOptions("Example.Types.Box"));
+        var result = new AssemblyLoader(logger).LoadAssembly(CreateOptions("Example.Types.Box"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            Assert.Empty(success.Types);
+            Assert.Empty(result.Types);
         }
 
         Assert.Contains(logger.Entries, entry =>
@@ -174,12 +176,12 @@ public sealed class AssemblyLoaderTests
     public void LoadsNestedTypeByFullName()
     {
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
-            .LoadAssembly(CreateOptions("Example.Core.Entity+Metadata"));
+            .LoadAssembly(CreateOptions("Example.Core.Entity+Metadata"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            var type = Assert.Single(success.Types);
+            var type = Assert.Single(result.Types);
             Assert.Equal("Example.Core.Entity+Metadata", type.FullName);
         }
     }
@@ -188,10 +190,10 @@ public sealed class AssemblyLoaderTests
     public void WarnsAboutDuplicateFilters()
     {
         var logger = new TestLogger<AssemblyLoader>();
-        var result = new AssemblyLoader(logger).LoadAssembly(CreateOptions("*", "*"));
+        var result = new AssemblyLoader(logger).LoadAssembly(CreateOptions("*", "*"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        success.Dispose();
+        Assert.NotNull(result);
+        result.Dispose();
 
         Assert.Contains(logger.Entries, entry =>
             entry.Level == LogLevel.Warning && entry.Message == "Removed duplicates!");
@@ -201,12 +203,12 @@ public sealed class AssemblyLoaderTests
     public void WarnsAboutUnusedFilters()
     {
         var logger = new TestLogger<AssemblyLoader>();
-        var result = new AssemblyLoader(logger).LoadAssembly(CreateOptions("Example.DoesNotExist.*"));
+        var result = new AssemblyLoader(logger).LoadAssembly(CreateOptions("Example.DoesNotExist.*"), []);
 
-        var success = Assert.IsType<AssemblyLoadResult.Success>(result);
-        using (success)
+        Assert.NotNull(result);
+        using (result)
         {
-            Assert.Empty(success.Types);
+            Assert.Empty(result.Types);
         }
 
         Assert.Contains(logger.Entries, entry =>
@@ -214,17 +216,17 @@ public sealed class AssemblyLoaderTests
     }
 
     [Fact]
-    public void ReturnsNotFoundForMissingAssembly()
+    public void ReturnsNullForMissingAssembly()
     {
         var missingPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.dll");
         var result = new AssemblyLoader(new TestLogger<AssemblyLoader>())
-            .LoadAssembly(new AssemblyOptions { Path = missingPath, Types = ["*"] });
+            .LoadAssembly(new AssemblyOptions { Path = missingPath, Types = ["*"] }, []);
 
-        Assert.Same(AssemblyLoadResult.NotFound, result);
+        Assert.Null(result);
     }
 
     [Fact]
-    public void ReturnsFailedForInvalidAssembly()
+    public void ReturnsNullForInvalidAssembly()
     {
         var invalidPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.dll");
         File.WriteAllText(invalidPath, "not an assembly");
@@ -233,9 +235,9 @@ public sealed class AssemblyLoaderTests
         {
             var logger = new TestLogger<AssemblyLoader>();
             var result = new AssemblyLoader(logger)
-                .LoadAssembly(new AssemblyOptions { Path = invalidPath, Types = ["*"] });
+                .LoadAssembly(new AssemblyOptions { Path = invalidPath, Types = ["*"] }, []);
 
-            Assert.Same(AssemblyLoadResult.Failed, result);
+            Assert.Null(result);
             Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Error);
         }
         finally

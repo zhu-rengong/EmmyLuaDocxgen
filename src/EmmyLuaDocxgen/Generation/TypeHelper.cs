@@ -56,8 +56,6 @@ internal static class TypeHelper
 
     public static bool IsVoid(Type type) => type.FullName == VoidTypeName;
 
-    public static bool IsGenericMethod(MethodInfo method) => method.IsGenericMethod;
-
     public static bool IsAsyncMethod(MethodInfo method) =>
         IsAssignableTo(method.ReturnType, TaskTypeName) || HasCustomAttribute(method, AsyncStateMachineAttributeName);
 
@@ -101,18 +99,16 @@ internal static class TypeHelper
             names.AddRange(namespaceName.Split('.'));
         }
 
-        Type? declaringType = type.DeclaringType;
-        Stack<Type> declaringTypes = [];
-        while (declaringType != null)
+        List<Type> declaringTypes = [];
+
+        for (Type? declaringType = type.DeclaringType; declaringType != null; declaringType = declaringType.DeclaringType)
         {
-            declaringTypes.Push(declaringType);
-            declaringType = declaringType.DeclaringType;
+            declaringTypes.Add(declaringType);
         }
 
-        while (declaringTypes.Count > 0)
+        for (int i = declaringTypes.Count - 1; i >= 0; i--)
         {
-            declaringType = declaringTypes.Pop();
-            names.Add(stripArity ? StripArity(declaringType.Name) : declaringType.Name);
+            names.Add(stripArity ? StripArity(declaringTypes[i].Name) : declaringTypes[i].Name);
         }
 
         names.Add(stripArity ? StripArity(type.Name) : type.Name);
@@ -129,19 +125,16 @@ internal static class TypeHelper
 
     public static string GetSimpleMemberName(MemberInfo member)
     {
-        var name = member.Name;
-        var lastDot = name.LastIndexOf('.');
-        return lastDot > 0 ? name.Substring(lastDot + 1) : name;
+        string name = member.Name;
+        int lastDot = name.LastIndexOf('.');
+
+        return lastDot > 0 ? name[(lastDot + 1)..] : name;
     }
 
-    public static string GetComplexMemberNameIfNecessary(MemberInfo member)
-    {
-        var name = member.Name;
-        if ("<.>".Any(name.Contains))
-        {
-            return @$"[""{member.Name}""]";
-        }
-
-        return member.Name;
-    }
+    public static string GetComplexMemberNameIfNecessary(MemberInfo member) =>
+        member.Name.Contains('<', StringComparison.Ordinal)
+            || member.Name.Contains('.', StringComparison.Ordinal)
+            || member.Name.Contains('>', StringComparison.Ordinal)
+                ? $"[\"{member.Name}\"]"
+                : member.Name;
 }

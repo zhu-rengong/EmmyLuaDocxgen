@@ -19,7 +19,7 @@ internal sealed class DocumentationGenerator
     {
         Directory.CreateDirectory(config.OutputDir);
 
-        List<(AssemblyLoadResult.Success Success, AssemblyOptions Options)> loadedAssemblies = [];
+        List<(AssemblyLoadResult Loaded, AssemblyOptions Options)> loadedAssemblies = [];
         List<string> referencePaths = config.Assemblies
             .Select(assembly => AssemblyLoader.ResolveAssemblyPath(assembly.Path))
             .ToList();
@@ -28,35 +28,35 @@ internal sealed class DocumentationGenerator
         {
             foreach (var assemblyOptions in config.Assemblies)
             {
-                var result = _assemblyLoader.LoadAssembly(assemblyOptions, referencePaths);
+                AssemblyLoadResult? result = _assemblyLoader.LoadAssembly(assemblyOptions, referencePaths);
 
-                if (result is AssemblyLoadResult.Success success)
+                if (result is not null)
                 {
-                    loadedAssemblies.Add((success, assemblyOptions));
+                    loadedAssemblies.Add((result, assemblyOptions));
                 }
             }
 
             var documentedTypeNames = loadedAssemblies
-                .SelectMany(loaded => loaded.Success.Types)
+                .SelectMany(loaded => loaded.Loaded.Types)
                 .Select(TypeHelper.GetQualifiedTypeName)
                 .ToHashSet(StringComparer.Ordinal);
             var externalTypes = new ExternalTypeRegistry(documentedTypeNames);
 
-            foreach (var (success, options) in loadedAssemblies)
+            foreach (var (loaded, options) in loadedAssemblies)
             {
                 var typeMapper = new TypeMapper(externalTypes);
                 var typeGenerator = new TypeGenerator(typeMapper, options.IncludeNonPublic);
 
-                await _fileWriter.WriteLuaFilesAsync(success.AssemblyName, success.Types, config.OutputDir, typeGenerator, cancellationToken);
+                await _fileWriter.WriteLuaFilesAsync(loaded.AssemblyName, loaded.Types, config.OutputDir, typeGenerator, cancellationToken);
             }
 
             await _fileWriter.WriteLuaGlobalAsync(config.OutputDir, externalTypes.GetStubs(), cancellationToken);
         }
         finally
         {
-            foreach (var (success, _) in loadedAssemblies)
+            foreach (var (loaded, _) in loadedAssemblies)
             {
-                success.Dispose();
+                loaded.Dispose();
             }
         }
     }

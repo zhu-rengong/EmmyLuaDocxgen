@@ -257,12 +257,6 @@ public sealed class LuaSourcePrinterTests
                     new LuaArrayType(new LuaFunctionType([], [new LuaReturnType(new LuaNameType("integer"))])),
                     LuaAccessModifier.Public),
                 new LuaFieldTag(
-                    "Map",
-                    new LuaTableType(
-                        new LuaNameType("string"),
-                        new LuaUnionType([new LuaNameType("integer"), new LuaNameType("nil")])),
-                    LuaAccessModifier.Public),
-                new LuaFieldTag(
                     "Factory",
                     new LuaFunctionType(
                         [],
@@ -280,7 +274,6 @@ public sealed class LuaSourcePrinterTests
             "---@field Union integer | nil",
             "---@field Function fun(): integer",
             "---@field Functions (fun(): integer)[]",
-            "---@field Map { [string]: integer | nil }",
             "---@field Factory fun(): ((fun(): integer)[])",
             "CS.Example.Core.TypeShape = {}");
 

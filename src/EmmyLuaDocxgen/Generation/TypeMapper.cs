@@ -1,6 +1,5 @@
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using EmmyLuaDocxgen.Lua;
 
 namespace EmmyLuaDocxgen.Generation;
@@ -32,7 +31,7 @@ internal sealed class TypeMapper
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private readonly ExternalTypeRegistry _externalTypes;
-    private readonly GenericNameAllocator _genericNameAllocator;
+    private readonly GenericNameAllocator _genericNameAllocator = new();
     private readonly Dictionary<Type, LuaTypeExpr?> _mapCache = [];
     private readonly object _gate = new();
 
@@ -42,14 +41,8 @@ internal sealed class TypeMapper
     }
 
     public TypeMapper(ExternalTypeRegistry externalTypes)
-        : this(externalTypes, new GenericNameAllocator())
-    {
-    }
-
-    internal TypeMapper(ExternalTypeRegistry externalTypes, GenericNameAllocator genericNameAllocator)
     {
         _externalTypes = externalTypes;
-        _genericNameAllocator = genericNameAllocator;
     }
 
     public LuaTypeExpr? MapType(Type type)
@@ -69,13 +62,8 @@ internal sealed class TypeMapper
     public LuaTypeExpr MapRequired(Type type) =>
         MapType(type) ?? throw new InvalidOperationException($"Type '{type}' cannot be mapped to a Lua type.");
 
-    public string GetQualifiedTypeName(Type type) => TypeHelper.GetQualifiedTypeName(type);
-
     public IReadOnlyList<string> GetGenericParameterNames(Type type) =>
         _genericNameAllocator.GetTypeParameterNames(type);
-
-    public IReadOnlyList<string> GetMethodGenericParameterNames(MethodInfo method) =>
-        _genericNameAllocator.GetMethodParameterNames(method);
 
     public string GetGenericParameterName(Type parameter) => _genericNameAllocator.GetParameterName(parameter);
 
@@ -110,7 +98,7 @@ internal sealed class TypeMapper
 
         if (type.IsEnum)
         {
-            string enumName = GetQualifiedTypeName(type);
+            string enumName = TypeHelper.GetQualifiedTypeName(type);
             _externalTypes.Register(enumName, []);
 
             return new LuaNameType(enumName);
@@ -145,7 +133,7 @@ internal sealed class TypeMapper
             return new LuaUnionType([MapRequired(underlyingType), new LuaNameType(NilTypeName)]);
         }
 
-        string qualifiedName = GetQualifiedTypeName(type);
+        string qualifiedName = TypeHelper.GetQualifiedTypeName(type);
 
         if (type.IsGenericType)
         {

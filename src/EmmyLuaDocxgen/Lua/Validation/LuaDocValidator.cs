@@ -4,7 +4,7 @@ using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua.Validation;
 
-public sealed class LuaDocValidationException(string message) : Exception(message);
+internal sealed class LuaDocValidationException(string message) : Exception(message);
 
 internal static class LuaDocValidator
 {
@@ -272,10 +272,6 @@ internal static class LuaDocValidator
                 break;
             case LuaArrayType arrayType:
                 ValidateType(arrayType.ElementType, context);
-                break;
-            case LuaTableType tableType:
-                ValidateType(tableType.KeyType, $"{context}, table key");
-                ValidateType(tableType.ValueType, $"{context}, table value");
                 break;
             case LuaGenericType genericType:
                 ValidateName(genericType.Name, context);

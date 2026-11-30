@@ -19,25 +19,15 @@ internal sealed class AssemblyLoader
         _logger = logger;
     }
 
-    public AssemblyLoadResult LoadAssembly(AssemblyOptions config, IReadOnlyCollection<string>? referencePaths = null)
+    public AssemblyLoadResult? LoadAssembly(AssemblyOptions config, IReadOnlyCollection<string> referencePaths)
     {
-        var assemblyPath = ResolveAssemblyPath(config.Path);
+        string assemblyPath = ResolveAssemblyPath(config.Path);
         _logger.LogInformation("Loading assembly: {AssemblyPath}", assemblyPath);
 
         if (!File.Exists(assemblyPath))
         {
             _logger.LogWarning("Assembly file not found: {AssemblyPath}", assemblyPath);
-            return AssemblyLoadResult.NotFound;
-        }
-
-        referencePaths ??= Array.Empty<string>();
-
-        foreach (var referencePath in referencePaths)
-        {
-            if (!File.Exists(referencePath))
-            {
-                _logger.LogDebug("Reference assembly not found: {ReferencePath}", referencePath);
-            }
+            return null;
         }
 
         MetadataLoadContext? context = null;
@@ -45,20 +35,21 @@ internal sealed class AssemblyLoader
         try
         {
             context = CreateMetadataLoadContext(assemblyPath, referencePaths);
-            var assembly = context.LoadFromAssemblyPath(assemblyPath);
-            var types = CollectTypes(assembly, config.Types);
+            Assembly assembly = context.LoadFromAssemblyPath(assemblyPath);
+            List<Type> types = CollectTypes(assembly, config.Types);
 
             _logger.LogInformation("Found {TypeCount} types to generate", types.Count);
 
-            var assemblyName = assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(assemblyPath);
-            return new AssemblyLoadResult.Success(context, assembly, types, assemblyName);
+            string assemblyName = assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(assemblyPath);
+
+            return new AssemblyLoadResult(context, assemblyName, types);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Loading assembly failed: {Message}", ex.Message);
             LogLoaderExceptions(ex);
             context?.Dispose();
-            return AssemblyLoadResult.Failed;
+            return null;
         }
     }
 
@@ -76,14 +67,7 @@ internal sealed class AssemblyLoader
         foreach (string referencePath in referencePaths)
         {
             AddAssemblyDirectory(paths, Path.GetDirectoryName(referencePath)!);
-        }
-
-        foreach (string referencePath in referencePaths)
-        {
-            if (File.Exists(referencePath))
-            {
-                paths[Path.GetFileName(referencePath)] = referencePath;
-            }
+            paths[Path.GetFileName(referencePath)] = referencePath;
         }
 
         AddAssemblyDirectory(paths, Path.GetDirectoryName(assemblyPath)!);
@@ -105,24 +89,28 @@ internal sealed class AssemblyLoader
         }
     }
 
-    private List<Type> CollectTypes(Assembly assembly, List<string> typeFilters)
+    private List<Type> CollectTypes(Assembly assembly, IEnumerable<string> typeFilters)
     {
-        HashSet<string> filterUnused = typeFilters.ToHashSet();
+        HashSet<string> unusedFilters = new(StringComparer.Ordinal);
+        HashSet<string> duplicatedFilters = new(StringComparer.Ordinal);
 
-        var duplicates = typeFilters.GroupBy(filter => filter)
-                     .Where(group => group.Count() > 1)
-                     .Select(group => group.Key)
-                     .ToList();
+        foreach (string filter in typeFilters)
+        {
+            if (!unusedFilters.Add(filter))
+            {
+                duplicatedFilters.Add(filter);
+            }
+        }
 
-        if (duplicates.Count > 0)
+        if (duplicatedFilters.Count > 0)
         {
             _logger.LogWarning("Detected duplicate type filters:");
-            foreach (string filter in duplicates)
+
+            foreach (string filter in duplicatedFilters)
             {
                 _logger.LogWarning("{Filter}", filter.Tab(4));
             }
 
-            typeFilters = filterUnused.ToList();
             _logger.LogWarning("Removed duplicates!");
         }
 
@@ -132,33 +120,49 @@ internal sealed class AssemblyLoader
                 && !TypeHelper.IsCompilerGenerated(type)
                 && !TypeHelper.HasCustomAttribute(type, GeneratedCodeAttributeName));
 
-        if (typeFilters.Contains("*"))
+        if (unusedFilters.Contains("*"))
         {
             return types.ToList();
         }
 
-        types = types.Where(type =>
+        var result = new List<Type>();
+        List<string> matchedFilters = [];
+
+        foreach (Type type in types)
         {
-            foreach (string filter in typeFilters)
+            string filterName = TypeHelper.GetFilterName(type);
+            string? matchedFilter = null;
+
+            foreach (string filter in unusedFilters)
             {
-                if (filter.Contains('*')
-                    ? TypeHelper.GetFilterName(type).MatchesWildcard(filter)
-                    : type == assembly.GetType(filter) || TypeHelper.GetFilterName(type) == filter)
+                if (filter.Contains('*', StringComparison.Ordinal)
+                        ? filterName.MatchesWildcard(filter)
+                        : type == assembly.GetType(filter) || filterName == filter)
                 {
-                    filterUnused.Remove(filter);
-                    return true;
+                    matchedFilter = filter;
+                    break;
                 }
             }
 
-            return false;
-        });
+            if (matchedFilter is null)
+            {
+                continue;
+            }
 
-        var result = types.ToList();
+            result.Add(type);
+            matchedFilters.Add(matchedFilter);
+        }
 
-        if (filterUnused.Count > 0)
+        foreach (string matchedFilter in matchedFilters)
+        {
+            unusedFilters.Remove(matchedFilter);
+        }
+
+        if (unusedFilters.Count > 0)
         {
             _logger.LogWarning("Unused type filter:");
-            foreach (string filter in filterUnused)
+
+            foreach (string filter in unusedFilters)
             {
                 _logger.LogWarning("{Filter}", filter.Tab(4));
             }

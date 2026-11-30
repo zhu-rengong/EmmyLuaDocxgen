@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EmmyLuaDocxgen.Configuration;
 
-public sealed class GeneratorOptions
+internal sealed class GeneratorOptions
 {
     [Required]
     [MinLength(1)]
@@ -12,7 +12,7 @@ public sealed class GeneratorOptions
     public string OutputDir { get; set; } = "output";
 }
 
-public sealed class AssemblyOptions
+internal sealed class AssemblyOptions
 {
     [Required]
     public string Path { get; set; } = string.Empty;

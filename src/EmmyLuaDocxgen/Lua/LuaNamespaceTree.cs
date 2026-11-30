@@ -1,6 +1,6 @@
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed class LuaNamespaceTree
+internal sealed class LuaNamespaceTree
 {
     private LuaNamespaceTree(string name)
     {

@@ -40,7 +40,6 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 
 ### Type mapping
 
-- `TValue this[TKey idx]`: `{ [TKey]: TValue }`
 - Generic types use their full generic name, for example `List<int>` becomes `System.Collections.Generic.List<System.Int32>` and `Task<int>` becomes `System.Threading.Tasks.Task<System.Int32>`
 - CLR primitives keep their CLR names (`System.Boolean`, `System.SByte`...`System.UInt64`, `System.Single`/`System.Double`/`System.Decimal`, `System.Char`/`System.String`) and their declarations additionally inherit the Lua primitive they map to (`boolean`, `integer`, `number`, `string`), so Lua values stay assignable in the primitive-to-CLR direction
 - External types that are not generated (including `System.DateTime`, `System.Exception`, external generics and generic constraints) receive empty `---@class` stubs in `global.lua`, with generic parameters when needed, so their names resolve; their members remain unknown

@@ -40,7 +40,6 @@
 
 ### 类型映射
 
-- `TValue this[TKey idx]`：`{ [TKey]: TValue }`
 - 泛型类型：输出完整泛型名，例如 `List<int>` 为 `System.Collections.Generic.List<System.Int32>`、`Task<int>` 为 `System.Threading.Tasks.Task<System.Int32>`
 - CLR 基元类型保留原名（`System.Boolean`、`System.SByte`…`System.UInt64`、`System.Single`/`System.Double`/`System.Decimal`、`System.Char`/`System.String`），且这些类的声明会同时继承其对应的 Lua 基元类型（`boolean`、`integer`、`number`、`string`），使 Lua 原始值在「基元 → CLR」方向仍可赋值
 - 未生成文档的外部类型（含 `System.DateTime`、`System.Exception`、外部泛型与泛型约束）会在 `global.lua` 中生成空 `---@class` 占位（泛型带类型参数），保证名字可解析；外部成员仍未知

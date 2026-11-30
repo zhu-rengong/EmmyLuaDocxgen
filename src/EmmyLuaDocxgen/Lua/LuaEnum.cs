@@ -2,9 +2,9 @@ using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua;
 
-public sealed record LuaEnumMember(string Name, string Value);
+internal sealed record LuaEnumMember(string Name, string Value);
 
-public sealed record LuaEnum : LuaType
+internal sealed record LuaEnum : LuaType
 {
     public List<LuaEnumMember> Members { get; init; } = [];
 
