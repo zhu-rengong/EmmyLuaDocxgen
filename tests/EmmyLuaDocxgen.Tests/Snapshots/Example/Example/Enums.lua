@@ -30,6 +30,8 @@ CS.Example.Enums.BigId = {
     First = 1,
     Second = 2,
     Max = 2147483647,
+    BeyondInt32 = 2147483648,
+    Min = -9223372036854775808,
 }
 
 ---@enum Example.Enums.EmptyKind

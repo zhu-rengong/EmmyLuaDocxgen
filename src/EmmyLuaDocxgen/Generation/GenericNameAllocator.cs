@@ -1,18 +1,10 @@
-using System.Collections.Frozen;
 using System.Reflection;
+using EmmyLuaDocxgen.Lua;
 
 namespace EmmyLuaDocxgen.Generation;
 
 internal sealed class GenericNameAllocator
 {
-    private static readonly FrozenSet<string> ReservedNames = new[]
-    {
-        "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if",
-        "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while",
-        "any", "async", "boolean", "fun", "integer", "lightuserdata", "never", "number", "self",
-        "string", "table", "thread", "unknown", "userdata", "CS"
-    }.ToFrozenSet(StringComparer.Ordinal);
-
     private readonly Dictionary<MethodInfo, IReadOnlyList<string>> _methodParameterNames = [];
     private readonly Dictionary<Type, IReadOnlyList<string>> _typeParameterNames = [];
     private readonly Dictionary<Type, string> _parameterNames = [];
@@ -142,6 +134,8 @@ internal sealed class GenericNameAllocator
             return "T";
         }
 
-        return ReservedNames.Contains(name) ? $"__{name}__" : name;
+        return LuaKeywords.IsStatementKeyword(name) || LuaKeywords.IsReservedTypeName(name)
+            ? $"__{name}__"
+            : name;
     }
 }

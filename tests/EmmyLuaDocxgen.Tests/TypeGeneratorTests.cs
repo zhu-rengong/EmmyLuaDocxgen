@@ -53,9 +53,66 @@ public sealed class TypeGeneratorTests
         Assert.DoesNotContain("integer", intPtrBaseTypes);
     }
 
+    [Fact]
+    public void KeepsEnumValuesAboveInt32Range()
+    {
+        var luaEnum = Assert.IsType<LuaEnum>(_generator.GenerateFromReflection(typeof(LargeEnum)));
+
+        Assert.Equal(
+            ["Zero", "BeyondInt32", "Max", "Min"],
+            luaEnum.Members.Select(member => member.Name));
+        Assert.Equal(
+            ["0", "2147483648", "9223372036854775807", "-9223372036854775808"],
+            luaEnum.Members.Select(member => member.Value));
+    }
+
+    [Fact]
+    public void MergesSameNameMethodsIntoOneDeclaration()
+    {
+        var luaClass = Assert.IsType<LuaClass>(_generator.GenerateFromReflection(typeof(MixedVisibilitySample)));
+
+        var method = Assert.Single(luaClass.Methods, candidate => candidate.Name == "Handle");
+        Assert.Equal(LuaAccessModifier.Public, method.AccessModifier);
+        Assert.Single(method.Overloads);
+    }
+
+    [Fact]
+    public void RenamesParametersThatCollideWithSyntheticGenericArguments()
+    {
+        var luaClass = Assert.IsType<LuaClass>(_generator.GenerateFromReflection(typeof(SyntheticNameSample<>)));
+
+        var method = Assert.Single(luaClass.Methods, candidate => candidate.Name == "Echo");
+        Assert.Equal(["generic0", "generic02"], method.Parameters.Select(parameter => parameter.Name));
+    }
+
     private IReadOnlyList<string> GetBaseTypeNames(Type type) =>
         Assert.IsType<LuaClass>(_generator.GenerateFromReflection(type))
             .BaseTypes
             .Select(baseType => LuaTypePrinter.Print(baseType, LuaTypePrecedence.Function))
             .ToList();
+
+    private enum LargeEnum : long
+    {
+        Min = long.MinValue,
+        Zero = 0,
+        BeyondInt32 = (long)int.MaxValue + 1,
+        Max = long.MaxValue
+    }
+
+    private interface IHandler
+    {
+        int Handle(string value);
+    }
+
+    private sealed class MixedVisibilitySample : IHandler
+    {
+        public int Handle(string value) => value.Length;
+
+        int IHandler.Handle(string value) => value.Length;
+    }
+
+    private sealed class SyntheticNameSample<T>
+    {
+        public T Echo<TValue>(TValue generic0) => default!;
+    }
 }

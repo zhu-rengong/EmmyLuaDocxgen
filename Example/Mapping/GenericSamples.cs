@@ -30,6 +30,12 @@ public class GenericSamples
     /// Unconstrained generic method: emitted without a generic constraint.
     /// </summary>
     public T Unbound<T>(T value) => value;
+
+    /// <summary>
+    /// Parameter named like the synthesized leading generic argument: the generated signature renames it,
+    /// so <c>generic0</c> stays the class type parameter placeholder.
+    /// </summary>
+    public T Collide<T>(int generic0) => default!;
 }
 
 /// <summary>

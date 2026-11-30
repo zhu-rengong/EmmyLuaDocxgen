@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using EmmyLuaDocxgen.Lua;
 using EmmyLuaDocxgen.Lua.Doc;
@@ -46,7 +47,9 @@ internal sealed class TypeGenerator
             .Select(field => (field.Name, Value: field.GetRawConstantValue()))
             .Where(member => member.Value is not null)
             .OrderBy(member => ToUnsignedValue(member.Value!, underlyingType))
-            .Select(member => new LuaEnumMember(member.Name, Convert.ToInt32(member.Value).ToString()));
+            .Select(member => new LuaEnumMember(
+                member.Name,
+                Convert.ToString(member.Value, CultureInfo.InvariantCulture)!));
 
         luaEnum.Members.AddRange(members);
 
@@ -244,17 +247,13 @@ internal sealed class TypeGenerator
             .Where(method => !method.IsSpecialName
                 && !method.IsGenericMethod
                 && !TypeHelper.IsCompilerGenerated(method))
-            .GroupBy(method => new
-            {
-                Name = TypeHelper.GetSimpleMemberName(method),
-                AccessModifier = method.AccessModifierMappingToLua(),
-                IsAsync = TypeHelper.IsAsyncMethod(method)
-            });
+            .GroupBy(TypeHelper.GetSimpleMemberName, StringComparer.Ordinal);
 
         foreach (var methodGroup in methodGroups)
         {
             List<MethodInfo> overloads = methodGroup
-                .OrderBy(method => method.GetParameters().Length)
+                .OrderByDescending(method => method.IsPublic)
+                .ThenBy(method => method.GetParameters().Length)
                 .ToList();
 
             MethodInfo primaryMethod = overloads[0];
@@ -266,11 +265,11 @@ internal sealed class TypeGenerator
 
             var luaMethod = new LuaMethod
             {
-                Name = methodGroup.Key.Name,
-                IsAsync = methodGroup.Key.IsAsync,
+                Name = methodGroup.Key,
+                IsAsync = overloads.Any(TypeHelper.IsAsyncMethod),
                 IsNodiscard = !TypeHelper.IsVoid(primaryMethod.ReturnType),
                 IsDeprecated = TypeHelper.IsObsolete(primaryMethod),
-                AccessModifier = methodGroup.Key.AccessModifier,
+                AccessModifier = primaryMethod.AccessModifierMappingToLua(),
                 GenericParameters = [.. genericParameters],
                 Parameters = SignatureBuilder.GenerateParameters(primaryMethod, _typeMapper, leadingGenericCount),
                 ReturnTypes = SignatureBuilder.GenerateReturnTypes(primaryMethod, _typeMapper)

@@ -12,6 +12,7 @@ internal static class TypeHelper
     private const string ObsoleteAttributeName = "System.ObsoleteAttribute";
     private const string VoidTypeName = "System.Void";
     private const string TaskTypeName = "System.Threading.Tasks.Task";
+    private const string ValueTaskTypeName = "System.Threading.Tasks.ValueTask";
     private const string DelegateTypeName = "System.Delegate";
     private const string NullableTypeName = "System.Nullable`1";
 
@@ -57,7 +58,9 @@ internal static class TypeHelper
     public static bool IsVoid(Type type) => type.FullName == VoidTypeName;
 
     public static bool IsAsyncMethod(MethodInfo method) =>
-        IsAssignableTo(method.ReturnType, TaskTypeName) || HasCustomAttribute(method, AsyncStateMachineAttributeName);
+        IsAssignableTo(method.ReturnType, TaskTypeName)
+        || IsTypeOrGenericDefinition(method.ReturnType, ValueTaskTypeName)
+        || HasCustomAttribute(method, AsyncStateMachineAttributeName);
 
     public static bool IsDelegateType(Type type) => IsAssignableTo(type, DelegateTypeName);
 
@@ -73,9 +76,25 @@ internal static class TypeHelper
         return false;
     }
 
+    public static bool IsTypeOrGenericDefinition(Type type, string fullName)
+    {
+        string? definitionName = type.IsGenericType
+            ? type.GetGenericTypeDefinition().FullName
+            : type.FullName;
+
+        if (definitionName is null)
+        {
+            return false;
+        }
+
+        int arityIndex = definitionName.LastIndexOf('`');
+
+        return (arityIndex < 0 ? definitionName : definitionName[..arityIndex]) == fullName;
+    }
+
     public static bool IsAssignableTo(Type type, string baseTypeFullName)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (Type? current = type; current is not null; current = current.BaseType)
         {
             if (current.FullName == baseTypeFullName)
             {

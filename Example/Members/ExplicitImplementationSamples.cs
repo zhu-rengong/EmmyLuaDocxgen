@@ -17,4 +17,10 @@ public class ExplicitImplementationSamples : IEntity
     int IEntity.TakeDamage(int amount) => amount;
 
     public int Damage(int amount) => ((IEntity)this).TakeDamage(amount);
+
+    /// <summary>
+    /// Same simple name as the explicit implementation: both overloads merge into a single declaration,
+    /// with the public signature as the primary one.
+    /// </summary>
+    public string TakeDamage(string reason) => reason;
 }

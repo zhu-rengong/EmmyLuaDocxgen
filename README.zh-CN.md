@@ -13,7 +13,7 @@
 ### 类型声明
 
 - `@class name<T>: base<T>, interface<T>, ...`：类、接口与结构体；支持泛型参数与泛型基类型，保留基类（含 `System.Object` 与 `System.ValueType`）以及同一程序集内声明的接口，省略 `System.Enum`/`System.Delegate`/`System.MulticastDelegate`
-- `@enum name`：枚举，映射为常量成员表
+- `@enum name`：枚举，映射为常量成员表；成员值保留完整 64 位范围，并按其无符号位模式排序
 - `@alias name<T> fun(...)`：委托类型，泛型委托生成带泛型参数的别名
 - `@operator`：运算符重载，支持 `add`、`sub`、`mul`、`div`、`unm`
 
@@ -30,7 +30,9 @@
 | 索引器 | `---@field [keyType] valueType` |
 
 - 支持重载、`async`、全部泛型方法（含接口约束与无约束）、可选参数、`params` 可变参数与 `out` 参数（移入 `@return`）
-- 泛型类的构造器与静态成员把类泛型实参作为前置 `generic0`、`generic1`… 参数；实例成员依赖接收者实例化类型回代类泛型
+- 方法带有 `AsyncStateMachineAttribute`，或返回 `Task`、`Task<T>`、`ValueTask`、`ValueTask<T>` 时标记 `@async`
+- 同名重载合并为一条声明，可访问性不同时同样合并（含显式接口实现）；public 签名作为主签名，其余以 `@overload` 跟随
+- 泛型类的构造器与静态成员把类泛型实参作为前置 `generic0`、`generic1`… 参数；实例成员依赖接收者实例化类型回代类泛型；真实参数与这些合成名冲突时追加数字后缀重命名
 - 有公共构造器的类型会在类声明后输出构造调用 `@overload`，`CS.Ns.Type(...)` 与 `CS.Ns.Type.__new(...)` 等价
 - 不再生成 `get_`/`set_` 访问器 stub，属性通过 `@field` 读写
 

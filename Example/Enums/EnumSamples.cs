@@ -34,13 +34,15 @@ public enum AliasCode
 }
 
 /// <summary>
-/// Long backed enum: values must stay inside the 32-bit range because the generator narrows them with <c>Convert.ToInt32</c>.
+/// Long backed enum: values keep their full 64-bit range, including members beyond <c>int.MaxValue</c>.
 /// </summary>
 public enum BigId : long
 {
     First = 1,
     Second = 2,
     Max = int.MaxValue,
+    BeyondInt32 = (long)int.MaxValue + 1,
+    Min = long.MinValue,
 }
 
 /// <summary>

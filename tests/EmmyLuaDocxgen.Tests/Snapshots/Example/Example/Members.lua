@@ -31,6 +31,11 @@ function CS.Example.Members.AsyncSamples.ReadAsync(key) end
 ---@async
 function CS.Example.Members.AsyncSamples.FireAndForget() end
 
+---@nodiscard
+---@async
+---@return System.Threading.Tasks.ValueTask<System.Int32>
+function CS.Example.Members.AsyncSamples.TryReadCount() end
+
 ---@return Example.Members.AsyncSamples
 function CS.Example.Members.AsyncSamples.__new() end
 
@@ -70,11 +75,11 @@ CS.Example.Members.ProtectedCtorOnly = {}
 ---@overload fun(): Example.Members.ExplicitImplementationSamples
 CS.Example.Members.ExplicitImplementationSamples = {}
 
----@private
 ---@nodiscard
----@param amount System.Int32
----@return System.Int32
-function CS.Example.Members.ExplicitImplementationSamples.TakeDamage(amount) end
+---@overload fun(amount: System.Int32): System.Int32
+---@param reason System.String
+---@return System.String
+function CS.Example.Members.ExplicitImplementationSamples.TakeDamage(reason) end
 
 ---@nodiscard
 ---@param amount System.Int32

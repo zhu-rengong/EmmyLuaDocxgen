@@ -13,7 +13,7 @@ Loads C# assemblies and converts their types into [EmmyLua](https://emmylua.gith
 ### Type declarations
 
 - `@class name<T>: base<T>, interface<T>, ...`: Classes, interfaces and structs; generic parameters and generic base types are supported. Base classes (including `System.Object` and `System.ValueType`) and interfaces declared in the same assembly are kept; `System.Enum`, `System.Delegate` and `System.MulticastDelegate` are omitted
-- `@enum name`: Enums, mapped as a table of constant members
+- `@enum name`: Enums, mapped as a table of constant members; member values keep their full 64-bit range and are ordered by their unsigned bit pattern
 - `@alias name<T> fun(...)`: Delegate types; generic delegates produce aliases with generic parameters
 - `@operator`: Operator overloads, supports `add`, `sub`, `mul`, `div`, `unm`
 
@@ -30,7 +30,9 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 | Indexer | `---@field [keyType] valueType` |
 
 - Supports overloads, `async`, every generic method (including interface-constrained and unconstrained ones), optional parameters, `params` variadic parameters and `out` parameters (moved into `@return`)
-- Constructors and static members of generic classes take the class type arguments as leading `generic0`, `generic1`, ... parameters; instance members rely on the receiver's instantiated type
+- A method is marked `@async` when it carries `AsyncStateMachineAttribute` or returns `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>`
+- Overloads that share a name are merged into a single declaration, even when their accessibility differs (explicit interface implementations included); the public signature is emitted first and the others follow as `@overload`
+- Constructors and static members of generic classes take the class type arguments as leading `generic0`, `generic1`, ... parameters; instance members rely on the receiver's instantiated type; a real parameter that would collide with those synthetic names is renamed with a numeric suffix
 - Types with public constructors also get constructor-call `@overload` signatures, so `CS.Ns.Type(...)` is equivalent to `CS.Ns.Type.__new(...)`
 - No `get_`/`set_` accessor stubs are emitted, properties are read and written through their `@field`
 

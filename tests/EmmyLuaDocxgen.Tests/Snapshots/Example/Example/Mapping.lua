@@ -93,6 +93,13 @@ function CS.Example.Mapping.GenericSamples.StructBound(generic0, value) end
 ---@return T
 function CS.Example.Mapping.GenericSamples.Unbound(generic0, value) end
 
+---@nodiscard
+---@generic T
+---@param generic0 userdata
+---@param generic02 System.Int32
+---@return T
+function CS.Example.Mapping.GenericSamples.Collide(generic0, generic02) end
+
 ---@return Example.Mapping.GenericSamples
 function CS.Example.Mapping.GenericSamples.__new() end
 

@@ -7,39 +7,37 @@ internal static class SignatureBuilder
 {
     private const string NilTypeName = "nil";
 
-    private static readonly HashSet<string> LuaKeywords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if",
-        "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while"
-    };
-
     public static List<LuaParameter> GenerateParameters(
         MethodBase method,
         TypeMapper typeMapper,
         int leadingGenericCount = 0)
     {
         var parameters = new List<LuaParameter>();
+        HashSet<string> usedNames = new(StringComparer.Ordinal);
 
         for (int i = 0; i < leadingGenericCount; i++)
         {
+            usedNames.Add($"generic{i}");
             parameters.Add(new LuaParameter($"generic{i}", new LuaNameType(TypeMapper.UserdataTypeName)));
         }
 
-        parameters.AddRange(
-            method.GetParameters()
-                .Where(parameter => !parameter.IsOut)
-                .Select(parameter =>
-                {
-                    var isVariadic = TypeHelper.IsParamArray(parameter);
-                    var parameterType = typeMapper.MapRequired(
-                        isVariadic ? parameter.ParameterType.GetElementType()! : parameter.ParameterType);
+        foreach (ParameterInfo parameter in method.GetParameters())
+        {
+            if (parameter.IsOut)
+            {
+                continue;
+            }
 
-                    return new LuaParameter(
-                        EscapeLuaKeyword(parameter.Name ?? "arg"),
-                        parameterType,
-                        parameter.IsOptional,
-                        isVariadic);
-                }));
+            bool isVariadic = TypeHelper.IsParamArray(parameter);
+            LuaTypeExpr parameterType = typeMapper.MapRequired(
+                isVariadic ? parameter.ParameterType.GetElementType()! : parameter.ParameterType);
+
+            parameters.Add(new LuaParameter(
+                AllocateName(LuaKeywords.Escape(parameter.Name ?? "arg"), usedNames),
+                parameterType,
+                parameter.IsOptional,
+                isVariadic));
+        }
 
         return parameters;
     }
@@ -124,5 +122,16 @@ internal static class SignatureBuilder
         return null;
     }
 
-    private static string EscapeLuaKeyword(string name) => LuaKeywords.Contains(name) ? $"__{name}__" : name;
+    private static string AllocateName(string name, HashSet<string> usedNames)
+    {
+        string candidate = name;
+        int suffix = 2;
+
+        while (!usedNames.Add(candidate))
+        {
+            candidate = $"{name}{suffix++}";
+        }
+
+        return candidate;
+    }
 }

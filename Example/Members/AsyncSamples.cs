@@ -36,4 +36,12 @@ public class AsyncSamples
     {
         await Task.Delay(1);
     }
+
+    /// <summary>
+    /// Not <c>async</c> but returns <c>ValueTask&lt;T&gt;</c>: the return type alone marks it as asynchronous.
+    /// </summary>
+    public ValueTask<int> TryReadCount()
+    {
+        return new ValueTask<int>(0);
+    }
 }
