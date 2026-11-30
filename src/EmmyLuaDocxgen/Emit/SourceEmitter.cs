@@ -22,7 +22,7 @@ internal static class SourceEmitter
             builder.Append("--- Auto-generated from ").Append(assembly).Append('\n');
         }
 
-        builder.Append("--- Namespace: ").Append(file.Namespace.Length == 0 ? "-" : file.Namespace).Append('\n');
+        builder.Append("--- Namespace: ").Append(file.Namespace.Length == 0 ? "<global>" : file.Namespace).Append('\n');
 
         foreach (TypeModel type in file.Types)
         {

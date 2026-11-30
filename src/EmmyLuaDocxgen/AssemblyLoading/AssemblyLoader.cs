@@ -54,6 +54,7 @@ internal sealed class AssemblyLoader(ILogger<AssemblyLoader> logger)
 
         MetadataLoadContext context = CreateContext(referencePaths);
         List<LoadedAssembly> loaded = [];
+        HashSet<string> loadedNames = new(StringComparer.OrdinalIgnoreCase);
 
         try
         {
@@ -68,19 +69,40 @@ internal sealed class AssemblyLoader(ILogger<AssemblyLoader> logger)
                     continue;
                 }
 
-                Assembly assembly = context.LoadFromAssemblyPath(path);
-                List<Type> types = CollectTypes(assembly, spec.Types);
+                string simpleName = AssemblyName.GetAssemblyName(path).Name ?? Path.GetFileNameWithoutExtension(path);
+
+                if (!loadedNames.Add(simpleName))
+                {
+                    logger.LogDebug("Skipped duplicate assembly {AssemblyName} ({AssemblyPath})", simpleName, path);
+
+                    continue;
+                }
+
+                List<Type> types;
+
+                try
+                {
+                    Assembly assembly = context.LoadFromAssemblyPath(path);
+                    types = CollectTypes(assembly, spec.Types);
+                }
+                catch (FileLoadException exception)
+                {
+                    logger.LogWarning(
+                        "Assembly {AssemblyName} could not be loaded ({AssemblyPath}): {Message}",
+                        simpleName,
+                        path,
+                        exception.Message);
+
+                    continue;
+                }
 
                 logger.LogInformation(
                     "Loaded {TypeCount} types from {AssemblyName} ({AssemblyPath})",
                     types.Count,
-                    assembly.GetName().Name,
+                    simpleName,
                     path);
 
-                loaded.Add(new LoadedAssembly(
-                    assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(path),
-                    path,
-                    types));
+                loaded.Add(new LoadedAssembly(simpleName, path, types));
             }
 
             return new AssemblySet(loaded, context);
@@ -112,11 +134,19 @@ internal sealed class AssemblyLoader(ILogger<AssemblyLoader> logger)
         foreach (string referencePath in referencePaths)
         {
             AddDirectory(paths, Path.GetDirectoryName(referencePath)!);
+        }
+
+        foreach (string referencePath in referencePaths)
+        {
             paths[Path.GetFileName(referencePath)] = referencePath;
         }
 
         return new MetadataLoadContext(new PathAssemblyResolver(paths.Values));
     }
+
+    private static bool IsDocumentableName(string clrName) =>
+        !clrName.Contains('<', StringComparison.Ordinal)
+        && !clrName.Contains('>', StringComparison.Ordinal);
 
     private static void AddDirectory(IDictionary<string, string> paths, string directory)
     {
@@ -164,7 +194,8 @@ internal sealed class AssemblyLoader(ILogger<AssemblyLoader> logger)
         IEnumerable<Type> candidates = all
             .Where(type => !type.IsSpecialName
                 && !RuntimeAttributes.HasAttribute(type, GeneratedCodeAttributeName)
-                && !RuntimeAttributes.HasAttribute(type, RuntimeAttributes.CompilerGenerated));
+                && !RuntimeAttributes.HasAttribute(type, RuntimeAttributes.CompilerGenerated)
+                && IsDocumentableName(TypeIdentity.GetClrName(type)));
 
         if (filters.Contains("*", StringComparer.Ordinal))
         {

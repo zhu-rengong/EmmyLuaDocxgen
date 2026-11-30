@@ -53,12 +53,12 @@ internal static class TypeRefEmitter
     {
         if (parameter.IsVariadic)
         {
-            return $"...: {Print(parameter.Type)}";
+            return $"...: {Wrap(parameter.Type)}";
         }
 
         string suffix = parameter.IsOptional ? "?" : string.Empty;
 
-        return $"{parameter.Name}{suffix}: {Print(parameter.Type)}";
+        return $"{parameter.Name}{suffix}: {Wrap(parameter.Type)}";
     }
 
     private static string Wrap(LuaTypeRef type) => type is UnionTypeRef or FunctionTypeRef

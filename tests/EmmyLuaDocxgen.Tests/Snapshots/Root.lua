@@ -1,7 +1,7 @@
 ---@meta
 
 --- Auto-generated from Example
---- Namespace: -
+--- Namespace: <global>
 
 ---@class CS.GlobalEntity
 ---@field Kind CS.GlobalKind

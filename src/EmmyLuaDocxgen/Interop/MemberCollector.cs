@@ -245,7 +245,10 @@ internal sealed class MemberCollector(
     {
         HashSet<string> seen = new(StringComparer.Ordinal);
 
-        foreach (PropertyInfo property in type.GetProperties(MemberFlags))
+        foreach (PropertyInfo property in type.GetProperties(MemberFlags)
+                     .OrderBy(property => property.GetIndexParameters().Length)
+                     .ThenBy(property => MemberAccessMapper.FromProperty(property))
+                     .ThenBy(property => property.Name, StringComparer.Ordinal))
         {
             ParameterInfo[] indexParameters = property.GetIndexParameters();
 
@@ -258,7 +261,7 @@ internal sealed class MemberCollector(
 
             if (keyType.FullName == "System.String"
                 || keyType.IsByRef
-                || !seen.Add($"{keyType.FullName}|{property.PropertyType.FullName}")
+                || !seen.Add(TypeIdentity.GetDocumentName(keyType))
                 || !IsVisible(MemberAccessMapper.FromProperty(property), property))
             {
                 continue;

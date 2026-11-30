@@ -60,11 +60,35 @@ internal sealed class TypeContractBuilder(
 
     private LuaTypeRef? ResolveBaseType(Type type)
     {
+        string selfName = TypeIdentity.GetDocumentName(type);
+
         if (type.IsInterface)
         {
-            Type? first = type.GetInterfaces().FirstOrDefault();
+            foreach (Type candidate in type.GetInterfaces())
+            {
+                LuaTypeRef resolved = resolver.Resolve(candidate);
 
-            return first is null ? null : resolver.Resolve(first);
+                if (resolved is not (NamedTypeRef or GenericTypeRef))
+                {
+                    continue;
+                }
+
+                string candidateName = resolved switch
+                {
+                    NamedTypeRef named => named.Name,
+                    GenericTypeRef generic => generic.Name,
+                    _ => string.Empty
+                };
+
+                if (candidateName == selfName)
+                {
+                    continue;
+                }
+
+                return resolved;
+            }
+
+            return null;
         }
 
         Type? baseType = type.BaseType;
@@ -76,7 +100,15 @@ internal sealed class TypeContractBuilder(
             return null;
         }
 
-        return resolver.Resolve(baseType);
+        LuaTypeRef resolvedBase = resolver.Resolve(baseType);
+        string baseName = resolvedBase switch
+        {
+            NamedTypeRef named => named.Name,
+            GenericTypeRef generic => generic.Name,
+            _ => string.Empty
+        };
+
+        return resolvedBase is (NamedTypeRef or GenericTypeRef) && baseName != selfName ? resolvedBase : null;
     }
 
     private static IReadOnlyList<EnumMemberModel> BuildEnumMembers(Type type)
