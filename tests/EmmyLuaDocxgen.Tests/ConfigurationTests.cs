@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text;
 using EmmyLuaDocxgen.Configuration;
 using Microsoft.Extensions.Configuration;
@@ -58,10 +57,10 @@ public sealed class ConfigurationTests
     [Fact]
     public void RejectsEmptyAssemblies()
     {
-        var options = new GeneratorOptions();
-        var results = Validate(options);
+        var result = new GeneratorOptionsValidator().Validate(null, new GeneratorOptions());
 
-        Assert.Contains(results, result => result.MemberNames.Contains(nameof(GeneratorOptions.Assemblies)));
+        Assert.True(result.Failed);
+        Assert.Contains(result.Failures!, failure => failure.Contains("assemblies", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -74,8 +73,22 @@ public sealed class ConfigurationTests
         var result = new GeneratorOptionsValidator().Validate(null, options);
 
         Assert.True(result.Failed);
-        Assert.Contains(result.Failures!, failure => failure.Contains("path", StringComparison.Ordinal));
-        Assert.Contains(result.Failures!, failure => failure.Contains("types", StringComparison.Ordinal));
+        Assert.Contains(result.Failures!, failure => failure.Contains("assemblies[0].path", StringComparison.Ordinal));
+        Assert.Contains(result.Failures!, failure => failure.Contains("assemblies[0].types", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void RejectsBlankOutputDirectory()
+    {
+        var options = new GeneratorOptions
+        {
+            Assemblies = [new AssemblyOptions { Path = "Example.dll", Types = ["*"] }],
+            OutputDir = " "
+        };
+        var result = new GeneratorOptionsValidator().Validate(null, options);
+
+        Assert.True(result.Failed);
+        Assert.Contains(result.Failures!, failure => failure.Contains("outputDir", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -86,14 +99,6 @@ public sealed class ConfigurationTests
             Assemblies = [new AssemblyOptions { Path = "Example.dll", Types = ["*"] }]
         };
 
-        Assert.Empty(Validate(options));
         Assert.True(new GeneratorOptionsValidator().Validate(null, options).Succeeded);
-    }
-
-    private static List<ValidationResult> Validate(GeneratorOptions options)
-    {
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(options, new ValidationContext(options), results, validateAllProperties: true);
-        return results;
     }
 }

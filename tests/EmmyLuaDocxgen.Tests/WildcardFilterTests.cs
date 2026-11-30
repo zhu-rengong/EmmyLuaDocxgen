@@ -1,8 +1,8 @@
-using EmmyLuaDocxgen.Extensions;
+using EmmyLuaDocxgen.AssemblyLoading;
 
 namespace EmmyLuaDocxgen.Tests;
 
-public sealed class StringExtensionsTests
+public sealed class WildcardFilterTests
 {
     [Theory]
     [InlineData("Example.Core.Entity", "Example.Core.*", true)]
@@ -25,18 +25,10 @@ public sealed class StringExtensionsTests
     [InlineData("Foo", "F**o", true)]
     [InlineData("Foo", "*F*o*", true)]
     [InlineData("Foo", "*o*F", false)]
-    [InlineData(null, null, true)]
-    [InlineData(null, "*", false)]
-    [InlineData("Foo", null, false)]
-    public void MatchesWildcard(string? value, string? pattern, bool expected)
+    [InlineData("Foo", "FooBar", false)]
+    [InlineData("FooBar", "Foo", false)]
+    public void MatchesWildcardPatterns(string value, string pattern, bool expected)
     {
-        Assert.Equal(expected, value.MatchesWildcard(pattern));
-    }
-
-    [Fact]
-    public void TabPrependsSpaces()
-    {
-        Assert.Equal("    value", "value".Tab(4));
-        Assert.Equal("value", "value".Tab(0));
+        Assert.Equal(expected, WildcardFilter.Matches(value, pattern));
     }
 }

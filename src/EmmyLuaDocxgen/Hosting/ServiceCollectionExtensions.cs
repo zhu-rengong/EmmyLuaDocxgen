@@ -16,10 +16,7 @@ internal static class ServiceCollectionExtensions
         IConfiguration configuration,
         string? outputDirectory)
     {
-        services.AddOptions<GeneratorOptions>()
-            .Bind(configuration)
-            .ValidateDataAnnotations();
-
+        services.AddOptions<GeneratorOptions>().Bind(configuration);
         services.AddSingleton<IValidateOptions<GeneratorOptions>, GeneratorOptionsValidator>();
 
         if (!string.IsNullOrWhiteSpace(outputDirectory))
@@ -32,7 +29,6 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<LuaFileWriter>();
         services.AddSingleton<DocumentationGenerator>();
         services.AddSingleton<GeneratorRunner>();
-
 
         return services;
     }

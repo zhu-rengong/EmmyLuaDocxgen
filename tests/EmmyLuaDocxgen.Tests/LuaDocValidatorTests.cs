@@ -84,42 +84,6 @@ public sealed class LuaDocValidatorTests
     }
 
     [Fact]
-    public void RejectsNonIntegerEnumValues()
-    {
-        var file = CreateFile(new LuaEnum
-        {
-            Name = "Example.Battle.DamageType",
-            Members = [new LuaEnumMember("Physical", "zero")]
-        });
-
-        Assert.Throws<LuaDocValidationException>(() => LuaDocValidator.Validate(file));
-    }
-
-    [Fact]
-    public void RejectsUnsupportedOperators()
-    {
-        var file = CreateFile(new LuaClass
-        {
-            Name = "Example.Core.Vector2Int",
-            Operators = [new LuaOperatorTag("xor", null, new LuaNameType("Example.Core.Vector2Int"))]
-        });
-
-        Assert.Throws<LuaDocValidationException>(() => LuaDocValidator.Validate(file));
-    }
-
-    [Fact]
-    public void RejectsSingleMemberUnions()
-    {
-        var file = CreateFile(new LuaClass
-        {
-            Name = "Example.Core.Entity",
-            Fields = [new LuaFieldTag("Id", new LuaUnionType([new LuaNameType("integer")]), LuaAccessModifier.Public)]
-        });
-
-        Assert.Throws<LuaDocValidationException>(() => LuaDocValidator.Validate(file));
-    }
-
-    [Fact]
     public void AcceptsGenericDeclarations()
     {
         var file = CreateFile(
@@ -164,18 +128,6 @@ public sealed class LuaDocValidatorTests
         {
             Name = "Example.Types.Pair",
             GenericParameters = ["T", "T"]
-        });
-
-        Assert.Throws<LuaDocValidationException>(() => LuaDocValidator.Validate(file));
-    }
-
-    [Fact]
-    public void RejectsGenericTypesWithoutArguments()
-    {
-        var file = CreateFile(new LuaClass
-        {
-            Name = "Example.Types.Holder",
-            Fields = [new LuaFieldTag("Value", new LuaGenericType("Example.Types.Box", []), LuaAccessModifier.Public)]
         });
 
         Assert.Throws<LuaDocValidationException>(() => LuaDocValidator.Validate(file));

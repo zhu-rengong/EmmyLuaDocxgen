@@ -150,10 +150,14 @@ internal static class TypeHelper
         return lastDot > 0 ? name[(lastDot + 1)..] : name;
     }
 
-    public static string GetComplexMemberNameIfNecessary(MemberInfo member) =>
-        member.Name.Contains('<', StringComparison.Ordinal)
-            || member.Name.Contains('.', StringComparison.Ordinal)
-            || member.Name.Contains('>', StringComparison.Ordinal)
-                ? $"[\"{member.Name}\"]"
-                : member.Name;
+    public static string GetComplexMemberNameIfNecessary(MemberInfo member)
+    {
+        string name = member.Name;
+
+        return name.Contains('<', StringComparison.Ordinal)
+            || name.Contains('.', StringComparison.Ordinal)
+            || name.Contains('>', StringComparison.Ordinal)
+                ? $"[\"{name}\"]"
+                : name;
+    }
 }

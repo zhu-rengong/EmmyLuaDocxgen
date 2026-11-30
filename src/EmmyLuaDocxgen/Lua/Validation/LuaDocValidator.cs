@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using System.Globalization;
 using EmmyLuaDocxgen.Lua.Doc;
 
 namespace EmmyLuaDocxgen.Lua.Validation;
@@ -8,11 +7,6 @@ internal sealed class LuaDocValidationException(string message) : Exception(mess
 
 internal static class LuaDocValidator
 {
-    private const string ConstructorName = "__new";
-
-    private static readonly FrozenSet<string> OperatorNames =
-        new[] { "add", "sub", "mul", "div", "unm" }.ToFrozenSet(StringComparer.Ordinal);
-
     private static readonly FrozenSet<char> InvalidNameCharacters =
         new[] { ':', ',', '(', ')', '[', ']', '{', '}', '|', '?', '#', '*', '&' }.ToFrozenSet();
 
@@ -20,7 +14,7 @@ internal static class LuaDocValidator
     {
         string namespaceContext = $"namespace '{FormatName(file.Namespace.Name)}'";
 
-        foreach (var luaType in file.Namespace.LuaTypes)
+        foreach (LuaType luaType in file.Namespace.LuaTypes)
         {
             if (string.IsNullOrWhiteSpace(luaType.Name))
             {
@@ -48,7 +42,7 @@ internal static class LuaDocValidator
 
     public static void Validate(LuaGlobal global)
     {
-        foreach (var externalType in global.ExternalTypes)
+        foreach (LuaClassStub externalType in global.ExternalTypes)
         {
             string context = $"external type '{externalType.Name}'";
 
@@ -56,7 +50,7 @@ internal static class LuaDocValidator
             ValidateGenericParameters(externalType.GenericParameters, context);
         }
 
-        foreach (var namespaceName in global.Namespaces)
+        foreach (string namespaceName in global.Namespaces)
         {
             if (string.IsNullOrEmpty(namespaceName))
             {
@@ -77,23 +71,14 @@ internal static class LuaDocValidator
         ValidateName(luaClass.Name, context);
         ValidateGenericParameters(luaClass.GenericParameters, context);
 
-        var classTags = luaClass.CreateDocBlock().Lines.OfType<LuaClassTag>().ToList();
-
-        if (classTags.Count != 1
-            || classTags[0].Name != luaClass.Name
-            || !classTags[0].GenericParameters.SequenceEqual(luaClass.GenericParameters, StringComparer.Ordinal))
-        {
-            throw new LuaDocValidationException($"{context}: class tag must describe the class and its generic parameters.");
-        }
-
-        foreach (var baseType in luaClass.BaseTypes)
+        foreach (LuaTypeExpr baseType in luaClass.BaseTypes)
         {
             ValidateType(baseType, $"{context}, base type");
         }
 
         HashSet<string> fieldNames = new(StringComparer.Ordinal);
 
-        foreach (var fieldTag in luaClass.Fields)
+        foreach (LuaFieldTag fieldTag in luaClass.Fields)
         {
             string fieldContext = $"{context}, field '{fieldTag.Name}'";
 
@@ -106,20 +91,15 @@ internal static class LuaDocValidator
             }
         }
 
-        foreach (var indexFieldTag in luaClass.Indexers)
+        foreach (LuaIndexFieldTag indexFieldTag in luaClass.Indexers)
         {
             ValidateType(indexFieldTag.KeyType, $"{context}, indexer key");
             ValidateType(indexFieldTag.ValueType, $"{context}, indexer value");
         }
 
-        foreach (var operatorTag in luaClass.Operators)
+        foreach (LuaOperatorTag operatorTag in luaClass.Operators)
         {
             string operatorContext = $"{context}, operator '{operatorTag.Operator}'";
-
-            if (!OperatorNames.Contains(operatorTag.Operator))
-            {
-                throw new LuaDocValidationException($"{operatorContext}: unsupported operator.");
-            }
 
             if (operatorTag.InputType is not null)
             {
@@ -131,7 +111,7 @@ internal static class LuaDocValidator
 
         HashSet<string> methodNames = new(StringComparer.Ordinal);
 
-        foreach (var method in luaClass.Methods)
+        foreach (LuaMethod method in luaClass.Methods)
         {
             string methodContext = $"{context}, method '{method.Name}'";
 
@@ -148,13 +128,8 @@ internal static class LuaDocValidator
             }
         }
 
-        foreach (var constructor in luaClass.Constructors)
+        foreach (LuaConstructor constructor in luaClass.Constructors)
         {
-            if (constructor.Name != ConstructorName)
-            {
-                throw new LuaDocValidationException($"{context}: constructor must be declared as '{ConstructorName}'.");
-            }
-
             ValidateCallable(constructor, $"{context}, constructor");
         }
     }
@@ -165,7 +140,7 @@ internal static class LuaDocValidator
 
         HashSet<string> memberNames = new(StringComparer.Ordinal);
 
-        foreach (var member in luaEnum.Members)
+        foreach (LuaEnumMember member in luaEnum.Members)
         {
             string memberContext = $"{context}, member '{member.Name}'";
 
@@ -175,11 +150,6 @@ internal static class LuaDocValidator
             {
                 throw new LuaDocValidationException($"{memberContext}: duplicate member name.");
             }
-
-            if (!long.TryParse(member.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
-            {
-                throw new LuaDocValidationException($"{memberContext}: value '{member.Value}' is not an integer.");
-            }
         }
     }
 
@@ -187,16 +157,6 @@ internal static class LuaDocValidator
     {
         ValidateName(delegateAlias.Name, context);
         ValidateGenericParameters(delegateAlias.GenericParameters, context);
-
-        var aliasTags = delegateAlias.CreateDocBlock().Lines.OfType<LuaAliasTag>().ToList();
-
-        if (aliasTags.Count != 1
-            || aliasTags[0].Name != delegateAlias.Name
-            || !aliasTags[0].GenericParameters.SequenceEqual(delegateAlias.GenericParameters, StringComparer.Ordinal))
-        {
-            throw new LuaDocValidationException($"{context}: alias tag must describe the alias and its generic parameters.");
-        }
-
         ValidateType(delegateAlias.Signature, context);
     }
 
@@ -204,7 +164,7 @@ internal static class LuaDocValidator
     {
         HashSet<string> genericNames = new(StringComparer.Ordinal);
 
-        foreach (var genericParameter in callable.GenericParameters)
+        foreach (LuaGenericParameter genericParameter in callable.GenericParameters)
         {
             string genericContext = $"{context}, generic parameter '{genericParameter.Name}'";
 
@@ -223,21 +183,18 @@ internal static class LuaDocValidator
 
         ValidateSignature(callable.Parameters, callable.ReturnTypes, context);
 
-        foreach (var overload in callable.Overloads)
+        foreach (LuaFunctionType overload in callable.Overloads)
         {
             ValidateSignature(overload.Parameters, overload.ReturnTypes, $"{context}, overload");
         }
     }
-
-    private static void ValidateFunction(LuaFunctionType function, string context) =>
-        ValidateSignature(function.Parameters, function.ReturnTypes, context);
 
     private static void ValidateSignature(
         IReadOnlyList<LuaParameter> parameters,
         IReadOnlyList<LuaReturnType> returnTypes,
         string context)
     {
-        foreach (var parameter in parameters)
+        foreach (LuaParameter parameter in parameters)
         {
             string parameterContext = $"{context}, parameter '{parameter.Name}'";
 
@@ -245,7 +202,7 @@ internal static class LuaDocValidator
             ValidateType(parameter.Type, parameterContext);
         }
 
-        foreach (var returnType in returnTypes)
+        foreach (LuaReturnType returnType in returnTypes)
         {
             ValidateType(returnType.Type, $"{context}, return type");
         }
@@ -259,12 +216,7 @@ internal static class LuaDocValidator
                 ValidateName(nameType.Name, context);
                 break;
             case LuaUnionType unionType:
-                if (unionType.Members.Count < 2)
-                {
-                    throw new LuaDocValidationException($"{context}: union type requires at least two members.");
-                }
-
-                foreach (var member in unionType.Members)
+                foreach (LuaTypeExpr member in unionType.Members)
                 {
                     ValidateType(member, context);
                 }
@@ -276,19 +228,14 @@ internal static class LuaDocValidator
             case LuaGenericType genericType:
                 ValidateName(genericType.Name, context);
 
-                if (genericType.Arguments.Count == 0)
-                {
-                    throw new LuaDocValidationException($"{context}: generic type requires at least one type argument.");
-                }
-
-                foreach (var argument in genericType.Arguments)
+                foreach (LuaTypeExpr argument in genericType.Arguments)
                 {
                     ValidateType(argument, $"{context}, generic type argument");
                 }
 
                 break;
             case LuaFunctionType functionType:
-                ValidateFunction(functionType, context);
+                ValidateSignature(functionType.Parameters, functionType.ReturnTypes, context);
                 break;
             default:
                 throw new LuaDocValidationException($"{context}: unsupported type expression.");

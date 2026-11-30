@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using EmmyLuaDocxgen.Configuration;
-using EmmyLuaDocxgen.Extensions;
 using EmmyLuaDocxgen.Generation;
 using Microsoft.Extensions.Logging;
 
@@ -108,7 +107,7 @@ internal sealed class AssemblyLoader
 
             foreach (string filter in duplicatedFilters)
             {
-                _logger.LogWarning("{Filter}", filter.Tab(4));
+                _logger.LogWarning("{Filter}", $"    {filter}");
             }
 
             _logger.LogWarning("Removed duplicates!");
@@ -136,7 +135,7 @@ internal sealed class AssemblyLoader
             foreach (string filter in unusedFilters)
             {
                 if (filter.Contains('*', StringComparison.Ordinal)
-                        ? filterName.MatchesWildcard(filter)
+                        ? WildcardFilter.Matches(filterName, filter)
                         : type == assembly.GetType(filter) || filterName == filter)
                 {
                     matchedFilter = filter;
@@ -164,7 +163,7 @@ internal sealed class AssemblyLoader
 
             foreach (string filter in unusedFilters)
             {
-                _logger.LogWarning("{Filter}", filter.Tab(4));
+                _logger.LogWarning("{Filter}", $"    {filter}");
             }
         }
 
