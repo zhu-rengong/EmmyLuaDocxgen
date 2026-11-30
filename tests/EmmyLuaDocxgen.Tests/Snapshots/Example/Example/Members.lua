@@ -75,16 +75,21 @@ CS.Example.Members.ProtectedCtorOnly = {}
 ---@overload fun(): Example.Members.ExplicitImplementationSamples
 CS.Example.Members.ExplicitImplementationSamples = {}
 
+---@private
 ---@nodiscard
----@overload fun(amount: System.Int32): System.Int32
----@param reason System.String
----@return System.String
-function CS.Example.Members.ExplicitImplementationSamples.TakeDamage(reason) end
+---@param amount System.Int32
+---@return System.Int32
+function CS.Example.Members.ExplicitImplementationSamples.TakeDamage(amount) end
 
 ---@nodiscard
 ---@param amount System.Int32
 ---@return System.Int32
 function CS.Example.Members.ExplicitImplementationSamples.Damage(amount) end
+
+---@nodiscard
+---@param reason System.String
+---@return System.String
+function CS.Example.Members.ExplicitImplementationSamples.TakeDamage(reason) end
 
 ---@return Example.Members.ExplicitImplementationSamples
 function CS.Example.Members.ExplicitImplementationSamples.__new() end

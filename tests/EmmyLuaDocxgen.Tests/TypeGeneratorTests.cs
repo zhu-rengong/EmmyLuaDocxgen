@@ -67,13 +67,15 @@ public sealed class TypeGeneratorTests
     }
 
     [Fact]
-    public void MergesSameNameMethodsIntoOneDeclaration()
+    public void KeepsAccessibilityWhenSameNameMethodsDifferInVisibility()
     {
         var luaClass = Assert.IsType<LuaClass>(_generator.GenerateFromReflection(typeof(MixedVisibilitySample)));
 
-        var method = Assert.Single(luaClass.Methods, candidate => candidate.Name == "Handle");
-        Assert.Equal(LuaAccessModifier.Public, method.AccessModifier);
-        Assert.Single(method.Overloads);
+        IReadOnlyList<LuaMethod> methods = luaClass.Methods.Where(candidate => candidate.Name == "Handle").ToList();
+
+        Assert.Equal(2, methods.Count);
+        Assert.Contains(methods, method => method.AccessModifier == LuaAccessModifier.Public);
+        Assert.Contains(methods, method => method.AccessModifier == LuaAccessModifier.Private);
     }
 
     [Fact]

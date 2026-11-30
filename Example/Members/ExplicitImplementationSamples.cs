@@ -19,8 +19,8 @@ public class ExplicitImplementationSamples : IEntity
     public int Damage(int amount) => ((IEntity)this).TakeDamage(amount);
 
     /// <summary>
-    /// Same simple name as the explicit implementation: both overloads merge into a single declaration,
-    /// with the public signature as the primary one.
+    /// Same simple name as the explicit implementation but a different accessibility: the two methods stay
+    /// separate declarations so the <c>@private</c> marker of the explicit implementation is preserved.
     /// </summary>
     public string TakeDamage(string reason) => reason;
 }

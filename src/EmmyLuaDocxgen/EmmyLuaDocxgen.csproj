@@ -4,9 +4,9 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>EmmyLuaDocxgen</AssemblyName>
     <RootNamespace>EmmyLuaDocxgen</RootNamespace>
-    <Version>4.0.4</Version>
-    <AssemblyVersion>4.0.4</AssemblyVersion>
-    <FileVersion>4.0.4</FileVersion>
+    <Version>4.0.5</Version>
+    <AssemblyVersion>4.0.5</AssemblyVersion>
+    <FileVersion>4.0.5</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>

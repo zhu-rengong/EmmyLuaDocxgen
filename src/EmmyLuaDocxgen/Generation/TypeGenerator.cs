@@ -247,13 +247,17 @@ internal sealed class TypeGenerator
             .Where(method => !method.IsSpecialName
                 && !method.IsGenericMethod
                 && !TypeHelper.IsCompilerGenerated(method))
-            .GroupBy(TypeHelper.GetSimpleMemberName, StringComparer.Ordinal);
+            .GroupBy(method => new
+            {
+                Name = TypeHelper.GetSimpleMemberName(method),
+                AccessModifier = method.AccessModifierMappingToLua(),
+                IsAsync = TypeHelper.IsAsyncMethod(method)
+            });
 
         foreach (var methodGroup in methodGroups)
         {
             List<MethodInfo> overloads = methodGroup
-                .OrderByDescending(method => method.IsPublic)
-                .ThenBy(method => method.GetParameters().Length)
+                .OrderBy(method => method.GetParameters().Length)
                 .ToList();
 
             MethodInfo primaryMethod = overloads[0];
@@ -265,11 +269,11 @@ internal sealed class TypeGenerator
 
             var luaMethod = new LuaMethod
             {
-                Name = methodGroup.Key,
-                IsAsync = overloads.Any(TypeHelper.IsAsyncMethod),
+                Name = methodGroup.Key.Name,
+                IsAsync = methodGroup.Key.IsAsync,
                 IsNodiscard = !TypeHelper.IsVoid(primaryMethod.ReturnType),
                 IsDeprecated = TypeHelper.IsObsolete(primaryMethod),
-                AccessModifier = primaryMethod.AccessModifierMappingToLua(),
+                AccessModifier = methodGroup.Key.AccessModifier,
                 GenericParameters = [.. genericParameters],
                 Parameters = SignatureBuilder.GenerateParameters(primaryMethod, _typeMapper, leadingGenericCount),
                 ReturnTypes = SignatureBuilder.GenerateReturnTypes(primaryMethod, _typeMapper)
