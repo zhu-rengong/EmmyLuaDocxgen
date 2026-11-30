@@ -1,8 +1,7 @@
 using EmmyLuaDocxgen.AssemblyLoading;
 using EmmyLuaDocxgen.Configuration;
+using EmmyLuaDocxgen.Emit;
 using EmmyLuaDocxgen.Generation;
-using EmmyLuaDocxgen.Lua.Printing;
-using EmmyLuaDocxgen.Output;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EmmyLuaDocxgen.Tests;
@@ -12,33 +11,32 @@ public sealed class SnapshotTests
     [Fact]
     public void GeneratedOutputMatchesSnapshot()
     {
-        var outputDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Tests.{Guid.NewGuid():N}");
+        string outputDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Tests.{Guid.NewGuid():N}");
 
         try
         {
-            var options = new GeneratorOptions
-            {
-                Assemblies =
+            var plan = new GenerationPlan(
                 [
-                    new AssemblyOptions
-                    {
-                        Path = TestPaths.ExampleAssembly,
-                        Types = ["Example.*", "GlobalEntity", "GlobalHandler", "GlobalKind"]
-                    },
-                    new AssemblyOptions
-                    {
-                        Path = TestPaths.SecondExampleAssembly,
-                        Types = ["Example.Second.*", "Example.Core.SharedMarker"]
-                    }
+                    new AssemblySpec(
+                        TestPaths.ExampleAssembly,
+                        ["Example.*", "GlobalEntity", "GlobalHandler", "GlobalKind"],
+                        null),
+                    new AssemblySpec(
+                        TestPaths.SecondExampleAssembly,
+                        ["Example.Second.*", "Example.Core.SharedMarker"],
+                        null)
                 ],
-                OutputDir = outputDirectory
-            };
+                true,
+                outputDirectory,
+                "snapshot",
+                []);
 
-            var generator = new DocumentationGenerator(
+            var pipeline = new GenerationPipeline(
                 new AssemblyLoader(NullLogger<AssemblyLoader>.Instance),
-                new LuaFileWriter(NullLogger<LuaFileWriter>.Instance, new LuaSourcePrinter()),
-                NullLogger<DocumentationGenerator>.Instance);
-            generator.Generate(options);
+                new OutputWriter(NullLogger<OutputWriter>.Instance),
+                NullLogger<GenerationPipeline>.Instance);
+
+            pipeline.Run(plan, AppContext.BaseDirectory);
 
             AssertDirectoriesEqual(TestPaths.Snapshots, outputDirectory);
         }
@@ -53,21 +51,19 @@ public sealed class SnapshotTests
 
     private static void AssertDirectoriesEqual(string expectedDirectory, string actualDirectory)
     {
-        var expectedFiles = Directory.GetFiles(expectedDirectory, "*", SearchOption.AllDirectories)
+        string[] expectedFiles = [.. Directory.GetFiles(expectedDirectory, "*", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(expectedDirectory, path))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        var actualFiles = Directory.GetFiles(actualDirectory, "*", SearchOption.AllDirectories)
+            .Order(StringComparer.Ordinal)];
+        string[] actualFiles = [.. Directory.GetFiles(actualDirectory, "*", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(actualDirectory, path))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+            .Order(StringComparer.Ordinal)];
 
         Assert.Equal(expectedFiles, actualFiles);
 
-        foreach (var relativePath in expectedFiles)
+        foreach (string relativePath in expectedFiles)
         {
-            var expected = File.ReadAllBytes(Path.Combine(expectedDirectory, relativePath));
-            var actual = File.ReadAllBytes(Path.Combine(actualDirectory, relativePath));
+            byte[] expected = File.ReadAllBytes(Path.Combine(expectedDirectory, relativePath));
+            byte[] actual = File.ReadAllBytes(Path.Combine(actualDirectory, relativePath));
 
             Assert.True(expected.AsSpan().SequenceEqual(actual), $"Snapshot mismatch: {relativePath}");
         }

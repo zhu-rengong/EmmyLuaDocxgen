@@ -1,59 +1,61 @@
 using EmmyLuaDocxgen.Configuration;
 using EmmyLuaDocxgen.Generation;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace EmmyLuaDocxgen.Hosting;
 
-internal sealed class GeneratorRunner
+internal sealed class GeneratorRunner(GenerationPipeline pipeline, ILogger<GeneratorRunner> logger)
 {
     private const int SuccessExitCode = 0;
     private const int ErrorExitCode = 1;
 
-    private readonly DocumentationGenerator _generator;
-    private readonly ILogger<GeneratorRunner> _logger;
-    private readonly IOptions<GeneratorOptions> _options;
-
-    public GeneratorRunner(
-        DocumentationGenerator generator,
-        IOptions<GeneratorOptions> options,
-        ILogger<GeneratorRunner> logger)
+    public int Run(string configPath, string? profileName, string? outputOverride)
     {
-        _generator = generator;
-        _options = options;
-        _logger = logger;
-    }
-
-    public int Run()
-    {
-        GeneratorOptions options;
+        string fullConfigPath = Path.GetFullPath(configPath);
 
         try
         {
-            options = _options.Value;
-        }
-        catch (OptionsValidationException ex)
-        {
-            foreach (string failure in ex.Failures)
+            ConfigurationDocument document = ConfigurationLoader.Load(fullConfigPath);
+
+            if (!string.IsNullOrWhiteSpace(profileName) && profileName == "*")
             {
-                _logger.LogError("{Failure}", failure);
+                foreach (string name in ConfigurationLoader.ListProfiles(document))
+                {
+                    logger.LogInformation("{ProfileName}", name);
+                }
+
+                return SuccessExitCode;
             }
 
-            return ErrorExitCode;
-        }
+            GenerationPlan plan = ConfigurationLoader.Resolve(document, profileName, outputOverride);
+            string baseDirectory = Path.GetDirectoryName(fullConfigPath)!;
 
-        try
-        {
-            IReadOnlyList<string> generatedFiles = _generator.Generate(options);
+            logger.LogInformation(
+                "Profile {ProfileName}: {AssemblyCount} assemblies, output {OutputDir}",
+                plan.ProfileName,
+                plan.Assemblies.Count,
+                Path.GetFullPath(plan.OutputDir));
 
-            _logger.LogInformation("Documentation generated successfully in: {OutputDirectory}", Path.GetFullPath(options.OutputDir));
-            _logger.LogInformation("Total files generated: {FileCount}", generatedFiles.Count);
+            GenerationReport report = pipeline.Run(plan, baseDirectory);
+
+            logger.LogInformation(
+                "Documentation generated: {FileCount} files, {TypeCount} types, {MemberCount} members",
+                report.Files.Count,
+                report.TypeCount,
+                report.MemberCount);
 
             return SuccessExitCode;
         }
-        catch (Exception ex)
+        catch (ConfigurationException exception)
         {
-            _logger.LogError(ex, "Documentation generation failed.");
+            logger.LogError("{Message}", exception.Message);
+
+            return ErrorExitCode;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Documentation generation failed.");
+
             return ErrorExitCode;
         }
     }

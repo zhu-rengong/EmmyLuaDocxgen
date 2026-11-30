@@ -1,6 +1,5 @@
 using System.CommandLine;
 using EmmyLuaDocxgen.Hosting;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -25,9 +24,14 @@ internal static class RootCommandFactory
             Description = "Path to the JSONC configuration file."
         };
 
+        var profileOption = new Option<string?>("--profile", "-p")
+        {
+            Description = "Profile to generate. Use '*' to list available profiles."
+        };
+
         var outputOption = new Option<string?>("--output", "-o")
         {
-            Description = "Override the output directory specified in the configuration file."
+            Description = "Override the output directory defined by the profile."
         };
 
         var verboseOption = new Option<bool>("--verbose", "-v")
@@ -38,11 +42,17 @@ internal static class RootCommandFactory
         var rootCommand = new RootCommand("EmmyLua documentation generator for .NET assemblies.");
         rootCommand.Arguments.Add(configArgument);
         rootCommand.Options.Add(configOption);
+        rootCommand.Options.Add(profileOption);
         rootCommand.Options.Add(outputOption);
         rootCommand.Options.Add(verboseOption);
 
-        rootCommand.SetAction(parseResult =>
-            Run(parseResult, configArgument, configOption, outputOption, verboseOption));
+        rootCommand.SetAction(parseResult => Run(
+            parseResult,
+            configArgument,
+            configOption,
+            profileOption,
+            outputOption,
+            verboseOption));
 
         return rootCommand;
     }
@@ -51,6 +61,7 @@ internal static class RootCommandFactory
         ParseResult parseResult,
         Argument<string?> configArgument,
         Option<string?> configOption,
+        Option<string?> profileOption,
         Option<string?> outputOption,
         Option<bool> verboseOption)
     {
@@ -60,6 +71,7 @@ internal static class RootCommandFactory
         if (!string.IsNullOrWhiteSpace(argumentPath) && !string.IsNullOrWhiteSpace(optionPath))
         {
             Console.Error.WriteLine("Specify the configuration file either as a positional argument or with --config, not both.");
+
             return ExitCodeError;
         }
 
@@ -68,34 +80,30 @@ internal static class RootCommandFactory
         if (string.IsNullOrWhiteSpace(configPath))
         {
             Console.Error.WriteLine("A configuration file is required. Run with --help for usage.");
+
             return ExitCodeError;
         }
 
         try
         {
-            using var host = CreateHost(
-                configPath,
-                parseResult.GetValue(outputOption),
-                parseResult.GetValue(verboseOption));
+            using IHost host = CreateHost(parseResult.GetValue(verboseOption));
 
-            return host.Services.GetRequiredService<GeneratorRunner>().Run();
+            return host.Services.GetRequiredService<GeneratorRunner>().Run(
+                configPath,
+                parseResult.GetValue(profileOption),
+                parseResult.GetValue(outputOption));
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(exception.Message);
+
             return ExitCodeError;
         }
     }
 
-    private static IHost CreateHost(string configPath, string? outputDirectory, bool verbose)
+    private static IHost CreateHost(bool verbose)
     {
-        string fullConfigPath = Path.GetFullPath(configPath);
-
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
-
-        builder.Configuration.Sources.Clear();
-        builder.Configuration.SetBasePath(Path.GetDirectoryName(fullConfigPath)!);
-        builder.Configuration.AddJsonFile(Path.GetFileName(fullConfigPath), optional: false, reloadOnChange: false);
 
         builder.Logging.ClearProviders();
         builder.Logging.SetMinimumLevel(verbose ? LogLevel.Debug : LogLevel.Information);
@@ -109,7 +117,7 @@ internal static class RootCommandFactory
         });
         builder.Services.Configure<ConsoleLoggerOptions>(options => options.LogToStandardErrorThreshold = LogLevel.Error);
 
-        builder.Services.AddGeneratorServices(builder.Configuration, outputDirectory);
+        builder.Services.AddGeneratorServices();
 
         return builder.Build();
     }

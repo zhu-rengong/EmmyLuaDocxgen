@@ -1,267 +1,42 @@
 {
-  // 要为其生成 EmmyLua 注解的程序集列表。
-  // path 支持相对路径与绝对路径；相对路径以「运行生成器时的当前工作目录」为基准，
-  // 因此请在仓库根目录执行生成器。
-  "assemblies": [
-    {
-      // 第一个示例工程构建产物，请先执行：dotnet build Example/Example.csproj
-      // 若使用 Release 配置构建，请将路径改为 Example/bin/Release/net8.0/Example.dll
-      "path": "Example/bin/Debug/net8.0/Example.dll",
-
-      // 类型过滤：支持 "*"、"Namespace.*" 通配符、完整类型名，以及用 "+" 表示的嵌套类型。
-      // 通配符会匹配所有符合条件的类型，包括泛型定义，新增示例类型时无需再改配置；
-      // 泛型类型使用 CLR 原名（含反引号 arity），例如 "Example.Types.Box`1"；
-      // 根命名空间类型不在通配符范围内，必须写出完整类型名。
-      "types": [
-        "Example.*",
-        "GlobalEntity",
-        "GlobalHandler",
-        "GlobalKind",
-        // "Example.Core.IEntity",          // 完整类型名示例
-        // "Example.Core.Entity+Metadata",  // 嵌套类型示例
-        // "Example.Types.Box`1",           // 泛型类型示例
+  "sources": {
+    "example": "Example/bin/Debug/net8.0",
+    "exampleSecond": "Example.Second/bin/Debug/net8.0"
+  },
+  "assemblyGroups": {
+    "samples": {
+      "assemblies": [
+        {
+          "path": "${example}/Example.dll",
+          "types": [
+            "Example.*",
+            "GlobalEntity",
+            "GlobalHandler",
+            "GlobalKind"
+          ]
+        },
+        {
+          "path": "${exampleSecond}/Example.Second.dll",
+          "types": [
+            "Example.Second.*",
+            "Example.Core.SharedMarker"
+          ]
+        }
+      ]
+    }
+  },
+  "profiles": {
+    "default": {
+      "assemblyGroups": [
+        "samples"
       ],
+      "includeNonPublic": true,
+      "outputDir": "output"
     },
-    {
-      // 第二个示例工程：覆盖多程序集写出与跨程序集同名命名空间。
-      // 若使用 Release 配置构建，请将路径改为 Example.Second/bin/Release/net8.0/Example.Second.dll
-      "path": "Example.Second/bin/Debug/net8.0/Example.Second.dll",
-      "types": [
-        "Example.Second.*",
-        "Example.Core.SharedMarker",
-      ],
-    },
-    {
-      // .NET 运行时程序集：runtime: 前缀由生成器解析为当前 .NET 运行时目录，跨平台可用。
-      // 这里生成常用 BCL 类型，避免它们只作为空类占位；可按项目需要继续增删。
-      "path": "runtime:System.Private.CoreLib.dll",
-      // 仅生成 public 成员，避免私有/内部实现污染 BCL 文档与 LuaLS 重载推断。
+    "public-only": {
+      "extends": "default",
       "includeNonPublic": false,
-      "types": [
-        // 泛型集合
-        "System.Collections.Generic.Dictionary`2",
-        "System.Collections.Generic.HashSet`1",
-        "System.Collections.Generic.IEnumerable`1",
-        "System.Collections.Generic.IEnumerator`1",
-        "System.Collections.Generic.IReadOnlyList`1",
-        "System.Collections.Generic.KeyValuePair`2",
-        "System.Collections.Generic.List`1",
-        "System.Collections.Generic.Queue`1",
-
-        // 泛型集合接口
-        "System.Collections.Generic.ICollection`1",
-        "System.Collections.Generic.IComparer`1",
-        "System.Collections.Generic.IDictionary`2",
-        "System.Collections.Generic.IEqualityComparer`1",
-        "System.Collections.Generic.IList`1",
-        "System.Collections.Generic.IReadOnlyCollection`1",
-        "System.Collections.Generic.IReadOnlyDictionary`2",
-        "System.Collections.Generic.ISet`1",
-        "System.Collections.Generic.IAsyncEnumerable`1",
-        "System.Collections.Generic.IAsyncEnumerator`1",
-        "System.Collections.Generic.KeyNotFoundException",
-        "System.Collections.ObjectModel.Collection`1",
-        "System.Collections.ObjectModel.ReadOnlyCollection`1",
-        "System.Collections.Concurrent.ConcurrentQueue`1",
-
-        // 非泛型集合
-        "System.Collections.ArrayList",
-        "System.Collections.Hashtable",
-        "System.Collections.ICollection",
-        "System.Collections.IComparer",
-        "System.Collections.IDictionary",
-        "System.Collections.IDictionaryEnumerator",
-        "System.Collections.IEnumerable",
-        "System.Collections.IEnumerator",
-        "System.Collections.IEqualityComparer",
-        "System.Collections.IList",
-
-        // 核心类型与接口
-        "System.Array",
-        "System.Attribute",
-        "System.Convert",
-        "System.DateOnly",
-        "System.DateTime",
-        "System.DateTimeKind",
-        "System.DateTimeOffset",
-        "System.DayOfWeek",
-        "System.Enum",
-        "System.Environment",
-        "System.GC",
-        "System.Guid",
-        "System.IAsyncDisposable",
-        "System.IAsyncResult",
-        "System.ICloneable",
-        "System.IComparable",
-        "System.IComparable`1",
-        "System.IDisposable",
-        "System.IEquatable`1",
-        "System.IFormatProvider",
-        "System.IFormattable",
-        "System.IProgress`1",
-        "System.Math",
-        "System.Random",
-        "System.TimeOnly",
-        "System.TimeSpan",
-        "System.TimeProvider",
-        "System.Type",
-        "System.ValueTuple`2",
-        "System.ValueType",
-        "System.Version",
-
-        // 常见异常
-        "System.AggregateException",
-        "System.ApplicationException",
-        "System.ArgumentException",
-        "System.ArgumentNullException",
-        "System.ArgumentOutOfRangeException",
-        "System.Exception",
-        "System.FormatException",
-        "System.IndexOutOfRangeException",
-        "System.InvalidOperationException",
-        "System.NotImplementedException",
-        "System.NotSupportedException",
-        "System.NullReferenceException",
-        "System.ObjectDisposedException",
-        "System.OperationCanceledException",
-        "System.SystemException",
-        "System.TimeoutException",
-        "System.IO.DirectoryNotFoundException",
-        "System.IO.FileNotFoundException",
-        "System.IO.IOException",
-
-        // IO
-        "System.IO.BinaryReader",
-        "System.IO.BinaryWriter",
-        "System.IO.Directory",
-        "System.IO.DirectoryInfo",
-        "System.IO.File",
-        "System.IO.FileAccess",
-        "System.IO.FileInfo",
-        "System.IO.FileMode",
-        "System.IO.FileShare",
-        "System.IO.FileStream",
-        "System.IO.MemoryStream",
-        "System.IO.Path",
-        "System.IO.SeekOrigin",
-        "System.IO.Stream",
-        "System.IO.StreamReader",
-        "System.IO.StreamWriter",
-        "System.IO.TextReader",
-        "System.IO.TextWriter",
-
-        // 数学与向量
-        "System.Numerics.Matrix3x2",
-        "System.Numerics.Matrix4x4",
-        "System.Numerics.Plane",
-        "System.Numerics.Quaternion",
-        "System.Numerics.Vector2",
-        "System.Numerics.Vector3",
-        "System.Numerics.Vector4",
-
-        // 反射
-        "System.Reflection.Assembly",
-        "System.Reflection.AssemblyName",
-        "System.Reflection.BindingFlags",
-        "System.Reflection.ConstructorInfo",
-        "System.Reflection.EventInfo",
-        "System.Reflection.FieldInfo",
-        "System.Reflection.MemberInfo",
-        "System.Reflection.MethodInfo",
-        "System.Reflection.Module",
-        "System.Reflection.ParameterInfo",
-        "System.Reflection.PropertyInfo",
-
-        // 线程与任务
-        "System.Threading.AutoResetEvent",
-        "System.Threading.CancellationToken",
-        "System.Threading.CancellationTokenSource",
-        "System.Threading.Interlocked",
-        "System.Threading.ManualResetEventSlim",
-        "System.Threading.Monitor",
-        "System.Threading.SemaphoreSlim",
-        "System.Threading.Thread",
-        "System.Threading.ThreadPool",
-        "System.Threading.Timer",
-        "System.Threading.WaitHandle",
-        "System.Threading.Tasks.Task",
-        "System.Threading.Tasks.Task`1",
-        "System.Threading.Tasks.TaskCompletionSource`1",
-        "System.Threading.Tasks.TaskContinuationOptions",
-        "System.Threading.Tasks.TaskCreationOptions",
-        "System.Threading.Tasks.TaskFactory",
-        "System.Threading.Tasks.TaskFactory`1",
-        "System.Threading.Tasks.TaskScheduler",
-        "System.Threading.Tasks.TaskStatus",
-        "System.Threading.Tasks.ValueTask",
-        "System.Threading.Tasks.ValueTask`1",
-        "System.Runtime.CompilerServices.ConfiguredTaskAwaitable",
-        "System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1",
-        "System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable",
-        "System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable`1",
-        "System.Runtime.CompilerServices.TaskAwaiter",
-        "System.Runtime.CompilerServices.TaskAwaiter`1",
-        "System.Runtime.CompilerServices.ValueTaskAwaiter",
-        "System.Runtime.CompilerServices.ValueTaskAwaiter`1",
-
-        // 诊断与文本
-        "System.Diagnostics.Debug",
-        "System.Diagnostics.Stopwatch",
-        "System.Text.Encoding",
-      ],
-    },
-    {
-      // Stack<T> 位于 System.Collections；Uri 位于 System.Private.Uri。
-      "path": "runtime:System.Collections.dll",
-      "includeNonPublic": false,
-      "types": [
-        "System.Collections.Generic.Stack`1",
-      ],
-    },
-    {
-      "path": "runtime:System.Collections.Concurrent.dll",
-      "includeNonPublic": false,
-      "types": [
-        "System.Collections.Concurrent.ConcurrentBag`1",
-        "System.Collections.Concurrent.ConcurrentDictionary`2",
-        "System.Collections.Concurrent.ConcurrentStack`1",
-      ],
-    },
-    {
-      "path": "runtime:System.ComponentModel.dll",
-      "includeNonPublic": false,
-      "types": [
-        "System.IServiceProvider",
-      ],
-    },
-    {
-      "path": "runtime:System.Console.dll",
-      "includeNonPublic": false,
-      "types": [
-        "System.Console",
-      ],
-    },
-    {
-      "path": "runtime:System.Private.Uri.dll",
-      "includeNonPublic": false,
-      "types": [
-        "System.Uri",
-      ],
-    },
-    {
-      "path": "runtime:System.Text.RegularExpressions.dll",
-      "includeNonPublic": false,
-      "types": [
-        "System.Text.RegularExpressions.Capture",
-        "System.Text.RegularExpressions.Group",
-        "System.Text.RegularExpressions.Match",
-        "System.Text.RegularExpressions.MatchCollection",
-        "System.Text.RegularExpressions.Regex",
-        "System.Text.RegularExpressions.RegexOptions",
-      ],
-    },
-  ],
-
-  // 输出目录，基准同样是当前工作目录；仓库根的 output/ 已被 .gitignore 忽略。
-  "outputDir": "output",
+      "outputDir": "output-public"
+    }
+  }
 }

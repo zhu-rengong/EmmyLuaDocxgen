@@ -1,197 +1,205 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using EmmyLuaDocxgen.Configuration;
-using EmmyLuaDocxgen.Generation;
+using EmmyLuaDocxgen.Interop;
+using EmmyLuaDocxgen.Model;
 using Microsoft.Extensions.Logging;
 
 namespace EmmyLuaDocxgen.AssemblyLoading;
 
-internal sealed class AssemblyLoader
+internal sealed class LoadedAssembly(
+    string name,
+    string path,
+    IReadOnlyList<Type> types) : IDisposable
 {
-    private const string GeneratedCodeAttributeName = "System.CodeDom.Compiler.GeneratedCodeAttribute";
-    private const string RuntimePathPrefix = "runtime:";
+    public string Name { get; } = name;
 
-    private readonly ILogger<AssemblyLoader> _logger;
+    public string Path { get; } = path;
 
-    public AssemblyLoader(ILogger<AssemblyLoader> logger)
+    public IReadOnlyList<Type> Types { get; } = types;
+
+    public void Dispose()
     {
-        _logger = logger;
     }
+}
 
-    public AssemblyLoadResult? LoadAssembly(AssemblyOptions config, IReadOnlyCollection<string> referencePaths)
+internal sealed class AssemblySet(IReadOnlyList<LoadedAssembly> assemblies, MetadataLoadContext context) : IDisposable
+{
+    public IReadOnlyList<LoadedAssembly> Assemblies { get; } = assemblies;
+
+    public void Dispose()
     {
-        string assemblyPath = ResolveAssemblyPath(config.Path);
-        _logger.LogInformation("Loading assembly: {AssemblyPath}", assemblyPath);
-
-        if (!File.Exists(assemblyPath))
+        foreach (LoadedAssembly assembly in Assemblies)
         {
-            _logger.LogWarning("Assembly file not found: {AssemblyPath}", assemblyPath);
-            return null;
+            assembly.Dispose();
         }
 
-        MetadataLoadContext? context = null;
+        context.Dispose();
+    }
+}
+
+internal sealed class AssemblyLoader(ILogger<AssemblyLoader> logger)
+{
+    private const string RuntimePathPrefix = "runtime:";
+    private const string GeneratedCodeAttributeName = "System.CodeDom.Compiler.GeneratedCodeAttribute";
+
+    public AssemblySet Load(GenerationPlan plan, string baseDirectory)
+    {
+        List<string> referencePaths = [];
+
+        foreach (AssemblySpec spec in plan.Assemblies)
+        {
+            referencePaths.Add(ResolvePath(spec.Path, baseDirectory));
+        }
+
+        MetadataLoadContext context = CreateContext(referencePaths);
+        List<LoadedAssembly> loaded = [];
 
         try
         {
-            context = CreateMetadataLoadContext(assemblyPath, referencePaths);
-            Assembly assembly = context.LoadFromAssemblyPath(assemblyPath);
-            List<Type> types = CollectTypes(assembly, config.Types);
+            foreach (AssemblySpec spec in plan.Assemblies)
+            {
+                string path = ResolvePath(spec.Path, baseDirectory);
 
-            _logger.LogInformation("Found {TypeCount} types to generate", types.Count);
+                if (!File.Exists(path))
+                {
+                    logger.LogWarning("Assembly file not found: {AssemblyPath}", path);
 
-            string assemblyName = assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(assemblyPath);
+                    continue;
+                }
 
-            return new AssemblyLoadResult(context, assemblyName, types);
+                Assembly assembly = context.LoadFromAssemblyPath(path);
+                List<Type> types = CollectTypes(assembly, spec.Types);
+
+                logger.LogInformation(
+                    "Loaded {TypeCount} types from {AssemblyName} ({AssemblyPath})",
+                    types.Count,
+                    assembly.GetName().Name,
+                    path);
+
+                loaded.Add(new LoadedAssembly(
+                    assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(path),
+                    path,
+                    types));
+            }
+
+            return new AssemblySet(loaded, context);
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogError(ex, "Loading assembly failed: {Message}", ex.Message);
-            LogLoaderExceptions(ex);
-            context?.Dispose();
-            return null;
+            foreach (LoadedAssembly assembly in loaded)
+            {
+                assembly.Dispose();
+            }
+
+            context.Dispose();
+
+            throw;
         }
     }
 
-    internal static string ResolveAssemblyPath(string path) =>
+    public static string ResolvePath(string path, string baseDirectory) =>
         path.StartsWith(RuntimePathPrefix, StringComparison.OrdinalIgnoreCase)
             ? Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), path[RuntimePathPrefix.Length..])
-            : Path.GetFullPath(path);
+            : Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(baseDirectory, path));
 
-    internal static MetadataLoadContext CreateMetadataLoadContext(string assemblyPath, IReadOnlyCollection<string> referencePaths)
+    private MetadataLoadContext CreateContext(IReadOnlyCollection<string> referencePaths)
     {
         var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        AddAssemblyDirectory(paths, RuntimeEnvironment.GetRuntimeDirectory());
+        AddDirectory(paths, RuntimeEnvironment.GetRuntimeDirectory());
 
         foreach (string referencePath in referencePaths)
         {
-            AddAssemblyDirectory(paths, Path.GetDirectoryName(referencePath)!);
+            AddDirectory(paths, Path.GetDirectoryName(referencePath)!);
             paths[Path.GetFileName(referencePath)] = referencePath;
         }
-
-        AddAssemblyDirectory(paths, Path.GetDirectoryName(assemblyPath)!);
-        paths[Path.GetFileName(assemblyPath)] = assemblyPath;
 
         return new MetadataLoadContext(new PathAssemblyResolver(paths.Values));
     }
 
-    private static void AddAssemblyDirectory(IDictionary<string, string> paths, string directory)
+    private static void AddDirectory(IDictionary<string, string> paths, string directory)
     {
         if (!Directory.Exists(directory))
         {
             return;
         }
 
-        foreach (var assemblyPath in Directory.GetFiles(directory, "*.dll"))
+        foreach (string assemblyPath in Directory.GetFiles(directory, "*.dll"))
         {
             paths[Path.GetFileName(assemblyPath)] = assemblyPath;
         }
     }
 
-    private List<Type> CollectTypes(Assembly assembly, IEnumerable<string> typeFilters)
+    private List<Type> CollectTypes(Assembly assembly, IReadOnlyList<string> filters)
     {
-        HashSet<string> unusedFilters = new(StringComparer.Ordinal);
-        HashSet<string> duplicatedFilters = new(StringComparer.Ordinal);
+        List<Type> all = [];
 
-        foreach (string filter in typeFilters)
+        try
         {
-            if (!unusedFilters.Add(filter))
+            all.AddRange(assembly.GetTypes());
+        }
+        catch (ReflectionTypeLoadException exception)
+        {
+            logger.LogWarning("Partial type load for {AssemblyName}: {Message}", assembly.GetName().Name, exception.Message);
+
+            foreach (Type? type in exception.Types)
             {
-                duplicatedFilters.Add(filter);
+                if (type is not null)
+                {
+                    all.Add(type);
+                }
             }
         }
 
-        if (duplicatedFilters.Count > 0)
+        try
         {
-            _logger.LogWarning("Detected duplicate type filters:");
-
-            foreach (string filter in duplicatedFilters)
-            {
-                _logger.LogWarning("{Filter}", $"    {filter}");
-            }
-
-            _logger.LogWarning("Removed duplicates!");
+            all.AddRange(assembly.GetForwardedTypes());
+        }
+        catch (Exception exception)
+        {
+            logger.LogDebug("Forwarded types unavailable for {AssemblyName}: {Message}", assembly.GetName().Name, exception.Message);
         }
 
-        var types = assembly.GetTypes()
-            .Concat(GetForwardedTypes(assembly))
+        IEnumerable<Type> candidates = all
             .Where(type => !type.IsSpecialName
-                && !TypeHelper.IsCompilerGenerated(type)
-                && !TypeHelper.HasCustomAttribute(type, GeneratedCodeAttributeName));
+                && !RuntimeAttributes.HasAttribute(type, GeneratedCodeAttributeName)
+                && !RuntimeAttributes.HasAttribute(type, RuntimeAttributes.CompilerGenerated));
 
-        if (unusedFilters.Contains("*"))
+        if (filters.Contains("*", StringComparer.Ordinal))
         {
-            return types.ToList();
+            return [.. candidates];
         }
 
-        var result = new List<Type>();
-        List<string> matchedFilters = [];
+        List<Type> result = [];
+        HashSet<string> matched = new(StringComparer.Ordinal);
 
-        foreach (Type type in types)
+        foreach (Type type in candidates)
         {
-            string filterName = TypeHelper.GetFilterName(type);
-            string? matchedFilter = null;
+            string filterName = TypeIdentity.GetClrName(type);
 
-            foreach (string filter in unusedFilters)
+            foreach (string filter in filters)
             {
                 if (filter.Contains('*', StringComparison.Ordinal)
                         ? WildcardFilter.Matches(filterName, filter)
-                        : type == assembly.GetType(filter) || filterName == filter)
+                        : filterName == filter)
                 {
-                    matchedFilter = filter;
+                    matched.Add(filter);
+                    result.Add(type);
+
                     break;
                 }
             }
-
-            if (matchedFilter is null)
-            {
-                continue;
-            }
-
-            result.Add(type);
-            matchedFilters.Add(matchedFilter);
         }
 
-        foreach (string matchedFilter in matchedFilters)
+        foreach (string filter in filters)
         {
-            unusedFilters.Remove(matchedFilter);
-        }
-
-        if (unusedFilters.Count > 0)
-        {
-            _logger.LogWarning("Unused type filter:");
-
-            foreach (string filter in unusedFilters)
+            if (!matched.Contains(filter))
             {
-                _logger.LogWarning("{Filter}", $"    {filter}");
+                logger.LogWarning("Unused type filter: {Filter}", filter);
             }
         }
 
         return result;
-    }
-
-    private IEnumerable<Type> GetForwardedTypes(Assembly assembly)
-    {
-        try
-        {
-            return assembly.GetForwardedTypes();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to read forwarded types.");
-            return [];
-        }
-    }
-
-    private void LogLoaderExceptions(Exception ex)
-    {
-        if (ex is ReflectionTypeLoadException exception && exception.LoaderExceptions.Length > 0)
-        {
-            _logger.LogError("Loader exceptions:");
-            foreach (var loaderException in exception.LoaderExceptions)
-            {
-                _logger.LogError("{Message}", loaderException?.Message ?? "Unknown error");
-            }
-        }
     }
 }
