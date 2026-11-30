@@ -24,7 +24,7 @@ internal sealed class GeneratorRunner
         _logger = logger;
     }
 
-    public async Task<int> RunAsync(CancellationToken cancellationToken)
+    public int Run()
     {
         GeneratorOptions options;
 
@@ -34,7 +34,7 @@ internal sealed class GeneratorRunner
         }
         catch (OptionsValidationException ex)
         {
-            foreach (var failure in ex.Failures)
+            foreach (string failure in ex.Failures)
             {
                 _logger.LogError("{Failure}", failure);
             }
@@ -44,17 +44,12 @@ internal sealed class GeneratorRunner
 
         try
         {
-            await _generator.GenerateAsync(options, cancellationToken);
+            IReadOnlyList<string> generatedFiles = _generator.Generate(options);
 
             _logger.LogInformation("Documentation generated successfully in: {OutputDirectory}", Path.GetFullPath(options.OutputDir));
-            _logger.LogInformation("Total files generated: {FileCount}", _generator.GetGeneratedFiles().Count);
+            _logger.LogInformation("Total files generated: {FileCount}", generatedFiles.Count);
 
             return SuccessExitCode;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            _logger.LogWarning("Documentation generation was cancelled.");
-            return ErrorExitCode;
         }
         catch (Exception ex)
         {

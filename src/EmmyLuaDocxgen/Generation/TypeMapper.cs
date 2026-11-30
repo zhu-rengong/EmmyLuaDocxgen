@@ -33,7 +33,6 @@ internal sealed class TypeMapper
     private readonly ExternalTypeRegistry _externalTypes;
     private readonly GenericNameAllocator _genericNameAllocator = new();
     private readonly Dictionary<Type, LuaTypeExpr?> _mapCache = [];
-    private readonly object _gate = new();
 
     public TypeMapper()
         : this(new ExternalTypeRegistry([]))
@@ -47,16 +46,13 @@ internal sealed class TypeMapper
 
     public LuaTypeExpr? MapType(Type type)
     {
-        lock (_gate)
+        if (!_mapCache.TryGetValue(type, out LuaTypeExpr? result))
         {
-            if (!_mapCache.TryGetValue(type, out LuaTypeExpr? result))
-            {
-                result = MapTypeInternal(type);
-                _mapCache[type] = result;
-            }
-
-            return result;
+            result = MapTypeInternal(type);
+            _mapCache[type] = result;
         }
+
+        return result;
     }
 
     public LuaTypeExpr MapRequired(Type type) =>

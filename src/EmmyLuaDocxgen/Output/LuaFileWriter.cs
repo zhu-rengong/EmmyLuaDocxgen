@@ -1,17 +1,11 @@
-using System.Collections.Concurrent;
-using System.Reflection;
-using EmmyLuaDocxgen.Generation;
 using EmmyLuaDocxgen.Lua;
 using EmmyLuaDocxgen.Lua.Printing;
-using EmmyLuaDocxgen.Lua.Validation;
 using Microsoft.Extensions.Logging;
 
 namespace EmmyLuaDocxgen.Output;
 
 internal sealed class LuaFileWriter
 {
-    private readonly ConcurrentBag<string> _generatedFiles = new();
-    private readonly List<string> _namespaces = new(1024);
     private readonly ILogger<LuaFileWriter> _logger;
     private readonly LuaSourcePrinter _sourcePrinter;
 
@@ -21,133 +15,33 @@ internal sealed class LuaFileWriter
         _sourcePrinter = sourcePrinter;
     }
 
-    public async Task WriteLuaFilesAsync(
-        string assemblyName,
-        List<Type> types,
-        string outputDir,
-        TypeGenerator typeGenerator,
-        CancellationToken cancellationToken = default)
+    public string Write(LuaFile luaFile, string outputDir)
     {
-        var typesByNamespace = types.GroupBy(type => type.Namespace ?? string.Empty);
+        string relativePath = string.IsNullOrEmpty(luaFile.Namespace.Name)
+            ? "-"
+            : luaFile.Namespace.Name.Replace('.', '/');
+        string outputPath = Path.Combine(outputDir, luaFile.AssemblyName, $"{relativePath}.lua");
 
-        var writeTasks = new List<Task>();
+        WriteFile(outputPath, _sourcePrinter.PrintFile(luaFile));
 
-        foreach (var group in typesByNamespace)
-        {
-            var namespaceName = group.Key;
-            var typeList = group.ToList();
-            _namespaces.Add(namespaceName);
-
-            writeTasks.Add(WriteLuaFileAsync(assemblyName, namespaceName, typeList, outputDir, typeGenerator, cancellationToken));
-        }
-
-        await Task.WhenAll(writeTasks);
+        return outputPath;
     }
 
-    private async Task WriteLuaFileAsync(
-        string assemblyName,
-        string namespaceName,
-        List<Type> types,
-        string outputDir,
-        TypeGenerator typeGenerator,
-        CancellationToken cancellationToken)
+    public string WriteGlobal(LuaGlobal luaGlobal, string outputDir)
     {
-        var luaFile = new LuaFile
-        {
-            AssemblyName = assemblyName,
-            Namespace = new LuaNamespace
-            {
-                Name = namespaceName,
-                LuaTypes = types.Select(typeGenerator.GenerateFromReflection).ToList()
-            }
-        };
+        string outputPath = Path.Combine(outputDir, "global.lua");
 
-        DeduplicateSharedClassFields(luaFile.Namespace);
-        LuaDocValidator.Validate(luaFile);
-        LogDuplicateTypeNames(luaFile);
+        WriteFile(outputPath, _sourcePrinter.PrintGlobal(luaGlobal));
 
-        var relativePath = string.IsNullOrEmpty(namespaceName) ? "-" : namespaceName.Replace('.', '/');
-        var outputPath = Path.Combine(outputDir, assemblyName, $"{relativePath}.lua");
-        var outputDirectory = Path.GetDirectoryName(outputPath);
+        return outputPath;
+    }
 
-        if (!string.IsNullOrEmpty(outputDirectory))
-        {
-            Directory.CreateDirectory(outputDirectory);
-        }
+    private void WriteFile(string outputPath, string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
 
         _logger.LogInformation("Generating: {OutputPath}", outputPath);
-        await File.WriteAllTextAsync(outputPath, _sourcePrinter.PrintFile(luaFile), cancellationToken);
-        _generatedFiles.Add(outputPath);
+
+        File.WriteAllText(outputPath, content);
     }
-
-    public async Task WriteLuaGlobalAsync(
-        string outputDir,
-        IReadOnlyList<LuaClassStub> externalTypes,
-        CancellationToken cancellationToken = default)
-    {
-        var luaGlobal = new LuaGlobal
-        {
-            Namespaces = _namespaces,
-            ExternalTypes = [.. externalTypes]
-        };
-
-        LuaDocValidator.Validate(luaGlobal);
-
-        var outputPath = Path.Combine(outputDir, "global.lua");
-        var outputDirectory = Path.GetDirectoryName(outputPath);
-
-        if (!string.IsNullOrEmpty(outputDirectory))
-        {
-            Directory.CreateDirectory(outputDirectory);
-        }
-
-        _logger.LogInformation("Generating: {OutputPath}", outputPath);
-        await File.WriteAllTextAsync(outputPath, _sourcePrinter.PrintGlobal(luaGlobal), cancellationToken);
-        _generatedFiles.Add(outputPath);
-    }
-
-    internal static void DeduplicateSharedClassFields(LuaNamespace luaNamespace)
-    {
-        foreach (var group in luaNamespace.LuaTypes
-                     .OfType<LuaClass>()
-                     .GroupBy(luaClass => luaClass.Name, StringComparer.Ordinal))
-        {
-            if (group.Count() < 2)
-            {
-                continue;
-            }
-
-            HashSet<string> fieldNames = new(StringComparer.Ordinal);
-
-            foreach (var luaClass in group)
-            {
-                luaClass.Fields.RemoveAll(field => !fieldNames.Add(field.Name));
-            }
-        }
-    }
-
-    private void LogDuplicateTypeNames(LuaFile luaFile)
-    {
-        var duplicateNames = luaFile.Namespace.LuaTypes
-            .GroupBy(luaType => (Name: luaType.Name, Arity: GetGenericArity(luaType)))
-            .Where(group => group.Count() > 1)
-            .Select(group => group.Key);
-
-        foreach (var duplicate in duplicateNames)
-        {
-            _logger.LogWarning(
-                "Duplicate Lua type name: {TypeName} (arity {Arity})",
-                duplicate.Name,
-                duplicate.Arity);
-        }
-    }
-
-    private static int GetGenericArity(LuaType luaType) => luaType switch
-    {
-        LuaClass luaClass => luaClass.GenericParameters.Count,
-        LuaDelegateAlias delegateAlias => delegateAlias.GenericParameters.Count,
-        _ => 0
-    };
-
-    public IReadOnlyCollection<string> GetGeneratedFiles() => _generatedFiles;
 }

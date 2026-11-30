@@ -33,6 +33,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<DocumentationGenerator>();
         services.AddSingleton<GeneratorRunner>();
 
+
         return services;
     }
 }

@@ -534,7 +534,7 @@ public sealed class LuaSourcePrinterTests
             LuaTypes = [plain, generic]
         };
 
-        LuaFileWriter.DeduplicateSharedClassFields(luaNamespace);
+        DocumentationGenerator.DeduplicateSharedClassFields(luaNamespace);
 
         Assert.Equal(["Shared", "PlainOnly"], plain.Fields.Select(field => field.Name));
         Assert.Equal(["GenericOnly"], generic.Fields.Select(field => field.Name));

@@ -8,44 +8,26 @@ internal sealed class GenericNameAllocator
     private readonly Dictionary<MethodInfo, IReadOnlyList<string>> _methodParameterNames = [];
     private readonly Dictionary<Type, IReadOnlyList<string>> _typeParameterNames = [];
     private readonly Dictionary<Type, string> _parameterNames = [];
-    private readonly object _gate = new();
 
-    public IReadOnlyList<string> GetTypeParameterNames(Type type)
-    {
-        lock (_gate)
-        {
-            return GetTypeParameterNamesCore(type);
-        }
-    }
-
-    public IReadOnlyList<string> GetMethodParameterNames(MethodInfo method)
-    {
-        lock (_gate)
-        {
-            return GetMethodParameterNamesCore(method);
-        }
-    }
+    public IReadOnlyList<string> GetTypeParameterNames(Type type) => GetTypeParameterNamesCore(type);
 
     public string GetParameterName(Type parameter)
     {
-        lock (_gate)
+        if (_parameterNames.TryGetValue(parameter, out string? name))
         {
-            if (_parameterNames.TryGetValue(parameter, out string? name))
-            {
-                return name;
-            }
-
-            if (parameter.DeclaringMethod is MethodInfo method)
-            {
-                GetMethodParameterNamesCore(method);
-            }
-            else if (parameter.DeclaringType is { } type)
-            {
-                GetTypeParameterNamesCore(type);
-            }
-
-            return _parameterNames.TryGetValue(parameter, out name) ? name : parameter.Name;
+            return name;
         }
+
+        if (parameter.DeclaringMethod is MethodInfo method)
+        {
+            GetMethodParameterNamesCore(method);
+        }
+        else if (parameter.DeclaringType is { } type)
+        {
+            GetTypeParameterNamesCore(type);
+        }
+
+        return _parameterNames.TryGetValue(parameter, out name) ? name : parameter.Name;
     }
 
     private IReadOnlyList<string> GetTypeParameterNamesCore(Type type)

@@ -10,7 +10,7 @@ namespace EmmyLuaDocxgen.Tests;
 public sealed class SnapshotTests
 {
     [Fact]
-    public async Task GeneratedOutputMatchesSnapshot()
+    public void GeneratedOutputMatchesSnapshot()
     {
         var outputDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Tests.{Guid.NewGuid():N}");
 
@@ -36,8 +36,9 @@ public sealed class SnapshotTests
 
             var generator = new DocumentationGenerator(
                 new AssemblyLoader(NullLogger<AssemblyLoader>.Instance),
-                new LuaFileWriter(NullLogger<LuaFileWriter>.Instance, new LuaSourcePrinter()));
-            await generator.GenerateAsync(options, TestContext.Current.CancellationToken);
+                new LuaFileWriter(NullLogger<LuaFileWriter>.Instance, new LuaSourcePrinter()),
+                NullLogger<DocumentationGenerator>.Instance);
+            generator.Generate(options);
 
             AssertDirectoriesEqual(TestPaths.Snapshots, outputDirectory);
         }

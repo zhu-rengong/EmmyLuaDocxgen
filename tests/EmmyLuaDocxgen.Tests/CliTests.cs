@@ -1,4 +1,3 @@
-using System.CommandLine;
 using EmmyLuaDocxgen.Cli;
 
 namespace EmmyLuaDocxgen.Tests;
@@ -6,44 +5,40 @@ namespace EmmyLuaDocxgen.Tests;
 public sealed class CliTests
 {
     [Fact]
-    public async Task RejectsMissingConfiguration()
+    public void RejectsMissingConfiguration()
     {
-        var exitCode = await InvokeAsync([]);
-
-        Assert.Equal(1, exitCode);
+        Assert.Equal(1, Invoke([]));
     }
 
     [Fact]
-    public async Task RejectsPositionalAndOptionTogether()
+    public void RejectsPositionalAndOptionTogether()
     {
-        var exitCode = await InvokeAsync(["config.jsonc", "--config", "config.jsonc"]);
-
-        Assert.Equal(1, exitCode);
+        Assert.Equal(1, Invoke(["config.jsonc", "--config", "config.jsonc"]));
     }
 
     [Fact]
-    public async Task ShowsHelp()
+    public void ShowsHelp()
     {
-        Assert.Equal(0, await InvokeAsync(["--help"]));
+        Assert.Equal(0, Invoke(["--help"]));
     }
 
     [Fact]
-    public async Task ShowsVersion()
+    public void ShowsVersion()
     {
-        Assert.Equal(0, await InvokeAsync(["--version"]));
+        Assert.Equal(0, Invoke(["--version"]));
     }
 
     [Fact]
-    public async Task GeneratesToOutputOverride()
+    public void GeneratesToOutputOverride()
     {
         var tempDirectory = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Cli.{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDirectory);
 
         try
         {
-            var configPath = Path.Combine(tempDirectory, "config.jsonc");
-            var escapedAssemblyPath = TestPaths.ExampleAssembly.Replace("\\", "\\\\", StringComparison.Ordinal);
-            var json = $$"""
+            string configPath = Path.Combine(tempDirectory, "config.jsonc");
+            string escapedAssemblyPath = TestPaths.ExampleAssembly.Replace("\\", "\\\\", StringComparison.Ordinal);
+            string json = $$"""
             {
               "assemblies": [
                 { "path": "{{escapedAssemblyPath}}", "types": ["Example.*"] }
@@ -51,10 +46,10 @@ public sealed class CliTests
               "outputDir": "ignored"
             }
             """;
-            await File.WriteAllTextAsync(configPath, json, TestContext.Current.CancellationToken);
+            File.WriteAllText(configPath, json);
 
-            var outputDirectory = Path.Combine(tempDirectory, "generated");
-            var exitCode = await InvokeAsync(["--config", configPath, "--output", outputDirectory, "--verbose"]);
+            string outputDirectory = Path.Combine(tempDirectory, "generated");
+            int exitCode = Invoke(["--config", configPath, "--output", outputDirectory, "--verbose"]);
 
             Assert.Equal(0, exitCode);
             Assert.True(File.Exists(Path.Combine(outputDirectory, "global.lua")));
@@ -67,14 +62,14 @@ public sealed class CliTests
     }
 
     [Fact]
-    public async Task RejectsInvalidConfiguration()
+    public void RejectsInvalidConfiguration()
     {
-        var configPath = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Invalid.{Guid.NewGuid():N}.jsonc");
-        await File.WriteAllTextAsync(configPath, """{ "assemblies": [] }""", TestContext.Current.CancellationToken);
+        string configPath = Path.Combine(Path.GetTempPath(), $"EmmyLuaDocxgen.Invalid.{Guid.NewGuid():N}.jsonc");
+        File.WriteAllText(configPath, """{ "assemblies": [] }""");
 
         try
         {
-            Assert.Equal(1, await InvokeAsync(["--config", configPath]));
+            Assert.Equal(1, Invoke(["--config", configPath]));
         }
         finally
         {
@@ -83,16 +78,12 @@ public sealed class CliTests
     }
 
     [Fact]
-    public async Task RejectsMissingConfigurationFile()
+    public void RejectsMissingConfigurationFile()
     {
-        var configPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.jsonc");
+        string configPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.jsonc");
 
-        Assert.Equal(1, await InvokeAsync(["--config", configPath]));
+        Assert.Equal(1, Invoke(["--config", configPath]));
     }
 
-    private static Task<int> InvokeAsync(string[] args)
-    {
-        var parseResult = RootCommandFactory.Create().Parse(args);
-        return parseResult.InvokeAsync(new InvocationConfiguration(), TestContext.Current.CancellationToken);
-    }
+    private static int Invoke(string[] args) => RootCommandFactory.Create().Parse(args).Invoke();
 }

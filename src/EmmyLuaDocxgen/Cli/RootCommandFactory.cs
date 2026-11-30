@@ -10,7 +10,7 @@ namespace EmmyLuaDocxgen.Cli;
 
 internal static class RootCommandFactory
 {
-    private const int ErrorExitCode = 1;
+    private const int ExitCodeError = 1;
 
     public static RootCommand Create()
     {
@@ -41,62 +41,63 @@ internal static class RootCommandFactory
         rootCommand.Options.Add(outputOption);
         rootCommand.Options.Add(verboseOption);
 
-        rootCommand.SetAction((parseResult, cancellationToken) =>
-            RunAsync(parseResult, configArgument, configOption, outputOption, verboseOption, cancellationToken));
+        rootCommand.SetAction(parseResult =>
+            Run(parseResult, configArgument, configOption, outputOption, verboseOption));
 
         return rootCommand;
     }
 
-    private static async Task<int> RunAsync(
+    private static int Run(
         ParseResult parseResult,
         Argument<string?> configArgument,
         Option<string?> configOption,
         Option<string?> outputOption,
-        Option<bool> verboseOption,
-        CancellationToken cancellationToken)
+        Option<bool> verboseOption)
     {
-        var argumentPath = parseResult.GetValue(configArgument);
-        var optionPath = parseResult.GetValue(configOption);
+        string? argumentPath = parseResult.GetValue(configArgument);
+        string? optionPath = parseResult.GetValue(configOption);
 
         if (!string.IsNullOrWhiteSpace(argumentPath) && !string.IsNullOrWhiteSpace(optionPath))
         {
             Console.Error.WriteLine("Specify the configuration file either as a positional argument or with --config, not both.");
-            return ErrorExitCode;
+            return ExitCodeError;
         }
 
-        var configPath = optionPath ?? argumentPath;
+        string? configPath = optionPath ?? argumentPath;
+
         if (string.IsNullOrWhiteSpace(configPath))
         {
             Console.Error.WriteLine("A configuration file is required. Run with --help for usage.");
-            return ErrorExitCode;
+            return ExitCodeError;
         }
 
         try
         {
-            var builder = CreateHostBuilder(configPath, parseResult.GetValue(outputOption), parseResult.GetValue(verboseOption));
-            using var host = builder.Build();
-            var runner = host.Services.GetRequiredService<GeneratorRunner>();
+            using var host = CreateHost(
+                configPath,
+                parseResult.GetValue(outputOption),
+                parseResult.GetValue(verboseOption));
 
-            return await runner.RunAsync(cancellationToken);
+            return host.Services.GetRequiredService<GeneratorRunner>().Run();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex.Message);
-            return ErrorExitCode;
+            return ExitCodeError;
         }
     }
 
-    private static HostApplicationBuilder CreateHostBuilder(string configPath, string? outputDirectory, bool verbose)
+    private static IHost CreateHost(string configPath, string? outputDirectory, bool verbose)
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        string fullConfigPath = Path.GetFullPath(configPath);
+
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
             Args = [],
             ContentRootPath = AppContext.BaseDirectory
         });
 
         builder.Configuration.Sources.Clear();
-
-        var fullConfigPath = Path.GetFullPath(configPath);
         builder.Configuration.SetBasePath(Path.GetDirectoryName(fullConfigPath)!);
         builder.Configuration.AddJsonFile(Path.GetFileName(fullConfigPath), optional: false, reloadOnChange: false);
 
@@ -114,6 +115,6 @@ internal static class RootCommandFactory
 
         builder.Services.AddGeneratorServices(builder.Configuration, outputDirectory);
 
-        return builder;
+        return builder.Build();
     }
 }

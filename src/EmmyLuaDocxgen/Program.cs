@@ -4,5 +4,5 @@ namespace EmmyLuaDocxgen;
 
 public static class Program
 {
-    public static Task<int> Main(string[] args) => RootCommandFactory.Create().Parse(args).InvokeAsync();
+    public static int Main(string[] args) => RootCommandFactory.Create().Parse(args).Invoke();
 }
