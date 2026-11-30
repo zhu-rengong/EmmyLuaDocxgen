@@ -22,6 +22,14 @@ public sealed class RefOutSamples
         remainder = value % 2;
     }
 
+    public int Calculate(int x, ref int y, out string message)
+    {
+        message = "ok";
+        y = x + y;
+
+        return x;
+    }
+
     public int Plain(int value) => value;
 
     public void Nothing()

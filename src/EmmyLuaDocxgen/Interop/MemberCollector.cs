@@ -309,10 +309,12 @@ internal sealed class MemberCollector(
     {
         List<ReturnModel> returns = [];
         Type returnType = method is MethodInfo methodInfo ? methodInfo.ReturnType : typeof(void);
+        ParameterInfo[] byRefParameters = [.. method.GetParameters()
+            .Where(parameter => parameter.ParameterType.IsByRef)];
 
         if (TypeRefResolver.IsVoid(returnType))
         {
-            if (method.GetParameters().Any(parameter => parameter.IsOut))
+            if (byRefParameters.Length > 0)
             {
                 returns.Add(new ReturnModel(null, new NamedTypeRef(NilTypeName)));
             }
@@ -322,9 +324,11 @@ internal sealed class MemberCollector(
             returns.Add(new ReturnModel(null, resolver.Resolve(returnType)));
         }
 
-        foreach (ParameterInfo parameter in method.GetParameters().Where(parameter => parameter.IsOut))
+        foreach (ParameterInfo parameter in byRefParameters)
         {
-            returns.Add(new ReturnModel(parameter.Name, resolver.Resolve(parameter.ParameterType)));
+            returns.Add(new ReturnModel(
+                parameter.Name,
+                resolver.Resolve(parameter.ParameterType.GetElementType()!)));
         }
 
         return returns;

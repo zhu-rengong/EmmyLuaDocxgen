@@ -6,13 +6,30 @@ namespace EmmyLuaDocxgen.Tests;
 public sealed class InteropContractTests
 {
     [Fact]
-    public void RefParameterKeepsInputWithoutExtraReturnSlot()
+    public void RefParameterKeepsInputAndAppendsReturnSlot()
     {
         MethodModel method = GetMethod(typeof(RefOutSamples), "Increment");
 
         ParameterModel parameter = Assert.Single(method.Parameters);
         Assert.Equal("value", parameter.Name);
-        Assert.Empty(method.Returns);
+        Assert.Equal(2, method.Returns.Count);
+        Assert.Equal("nil", Assert.IsType<NamedTypeRef>(method.Returns[0].Type).Name);
+        Assert.Null(method.Returns[0].Name);
+        Assert.Equal("value", method.Returns[1].Name);
+        Assert.Equal("System.Int32", Assert.IsType<NamedTypeRef>(method.Returns[1].Type).Name);
+    }
+
+    [Fact]
+    public void MixedRefAndOutFollowsValueThenParameterOrder()
+    {
+        MethodModel method = GetMethod(typeof(RefOutSamples), "Calculate");
+
+        Assert.Equal(["x", "y"], method.Parameters.Select(parameter => parameter.Name));
+        Assert.Equal(3, method.Returns.Count);
+        Assert.Equal("System.Int32", Assert.IsType<NamedTypeRef>(method.Returns[0].Type).Name);
+        Assert.Null(method.Returns[0].Name);
+        Assert.Equal("y", method.Returns[1].Name);
+        Assert.Equal("message", method.Returns[2].Name);
     }
 
     [Fact]
