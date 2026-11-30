@@ -31,7 +31,7 @@ Members are emitted the way MoonSharp's `StandardUserDataDescriptor` exposes the
 
 - Supports overloads, `async`, every generic method (including interface-constrained and unconstrained ones), optional parameters, `params` variadic parameters and `out` parameters (moved into `@return`)
 - A method is marked `@async` when it carries `AsyncStateMachineAttribute` or returns `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>`
-- Overloads that share a name and an accessibility are merged into a single declaration (the primary signature is the one with the fewest parameters, the rest follow as `@overload`); same-name methods whose accessibility differs, such as an explicit interface implementation next to a public method, stay separate so every `@private`/`@protected`/`@package` marker is preserved
+- Overloads that share a name, an accessibility and an `async` state are merged into a single declaration (the primary signature is the one with the fewest parameters, the rest follow as `@overload`); same-name methods that differ in accessibility or in `async` stay separate, so every `@private`/`@protected`/`@package`/`@async` marker is preserved
 - Constructors and static members of generic classes take the class type arguments as leading `generic0`, `generic1`, ... parameters; instance members rely on the receiver's instantiated type; a real parameter that would collide with those synthetic names is renamed with a numeric suffix
 - Types with public constructors also get constructor-call `@overload` signatures, so `CS.Ns.Type(...)` is equivalent to `CS.Ns.Type.__new(...)`
 - No `get_`/`set_` accessor stubs are emitted, properties are read and written through their `@field`

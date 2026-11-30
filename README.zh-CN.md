@@ -31,7 +31,7 @@
 
 - 支持重载、`async`、全部泛型方法（含接口约束与无约束）、可选参数、`params` 可变参数与 `out` 参数（移入 `@return`）
 - 方法带有 `AsyncStateMachineAttribute`，或返回 `Task`、`Task<T>`、`ValueTask`、`ValueTask<T>` 时标记 `@async`
-- 同名且可访问性相同的重载合并为一条声明，参数最少的签名作为主签名，其余以 `@overload` 跟随；可访问性不同的同名方法（例如显式接口实现与同名 public 方法）保持独立声明，确保每条 `@private`/`@protected`/`@package` 标记都不丢失
+- 同名、可访问性相同且 `async` 状态相同的重载合并为一条声明，参数最少的签名作为主签名，其余以 `@overload` 跟随；可访问性或 `async` 不同的同名方法保持独立声明，确保每条 `@private`/`@protected`/`@package`/`@async` 标记都不丢失
 - 泛型类的构造器与静态成员把类泛型实参作为前置 `generic0`、`generic1`… 参数；实例成员依赖接收者实例化类型回代类泛型；真实参数与这些合成名冲突时追加数字后缀重命名
 - 有公共构造器的类型会在类声明后输出构造调用 `@overload`，`CS.Ns.Type(...)` 与 `CS.Ns.Type.__new(...)` 等价
 - 不再生成 `get_`/`set_` 访问器 stub，属性通过 `@field` 读写
